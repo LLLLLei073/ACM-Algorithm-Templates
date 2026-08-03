@@ -1,4 +1,4 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 typedef long long ll;
 
@@ -24,7 +24,11 @@ typedef long long ll;
  *   1) 树上一维随机游走、树上期望步数类题目;
  *   2) 一般概率 DP: 设期望为状态, 按"本轮期望 + 各转移支路期望"列式;
  *   3) 通用图 / 环状图上的期望: 列线性方程组后用 数学/数论合集 的 gauss() 高斯消元求解。
- */
+ * 前提条件：
+ *   - 期望线性性 E[X+Y]=E[X]+E[Y] 不要求变量独立；
+ *   - 树上随机游走期望可 O(n) 自底向上推导；
+ *   - 一般图上的随机游走需解线性方程组（见 数学/数论合集 的 gauss）。
+*/
 
 // 通用概率 DP 小框架（线性期望递推）:
 //   E[u] = base[u] + Σ_{v} p[u->v] * (cost[u->v] + E[v])

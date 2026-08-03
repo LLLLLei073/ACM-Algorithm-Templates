@@ -1,4 +1,4 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 
 /**
@@ -6,7 +6,11 @@ using namespace std;
  * 支持：插入、查找、删除、中序遍历(得到有序序列)
  * 注意：不平衡的 BST 可能退化为链表 O(n)，通常用平衡树替代
  * 时间复杂度: 平均 O(log n)，最坏 O(n)
- */
+ * 前提条件：
+ *   - 元素全序可比；
+ *   - 默认不允许重复（插入相等忽略，需重复请自行约定）；
+ *   - 无平衡机制，最坏退化为链表 O(n)，数据量大时改用平衡树/Splay/Treap。
+*/
 
 struct BSTreeNode {
     int val;

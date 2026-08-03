@@ -1,11 +1,16 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 
 /**
  * 高精度运算 (大整数)
  * 使用字符串或vector<int>表示，低位在前
  * 支持：加法、减法、乘法、除法(整除高精度/低精度)
- */
+ * 前提条件：
+ *   - vector<int> 低位在前，结果需 trim 去前导零；
+ *   - sub 要求 a ≥ b（保证非负）；
+ *   - 高精度除法为减法模拟，大数时慢；乘法 O(nm)，超大数可换 NTT；
+ *   - BigInt 类支持负数/比较/取模/IO。
+*/
 
 // 去除前导零
 void trim(vector<int>& a) {

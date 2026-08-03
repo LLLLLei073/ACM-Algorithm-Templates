@@ -1,4 +1,4 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 typedef long long ll;
 
@@ -27,7 +27,10 @@ typedef long long ll;
  *
  * 常见模式：P_i > P_j 且 i < j 就是逆序对
  * 但这里公式可能涉及更复杂的条件
- */
+ * 前提条件（★ 未解决草稿）：
+ *   - 原题 f(P) 确切公式未知，本文件实现的是"逆序对计数"版本，与题面样例未必吻合；
+ *   - BIT 1-indexed、n≤2e5 时 O(n log n)。
+*/
 
 struct Fenwick {
     vector<ll> tree;

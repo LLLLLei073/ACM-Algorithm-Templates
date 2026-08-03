@@ -1,4 +1,4 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 typedef long double ld;
 
@@ -34,7 +34,10 @@ typedef long double ld;
  * 对于大k：
  * - 用矩阵快速幂：状态转移矩阵k次方
  * - 或找稳态分布（马尔可夫链）
- */
+ * 前提条件（★ 未解决草稿）：
+ *   - 当前返回近似值（每轮 1.0 × k），非精确解；
+ *   - 手牌为多重集（≤100 状态），k≤1e9 需矩阵快速幂/稳态。
+*/
 
 const ld EPS = 1e-12;
 

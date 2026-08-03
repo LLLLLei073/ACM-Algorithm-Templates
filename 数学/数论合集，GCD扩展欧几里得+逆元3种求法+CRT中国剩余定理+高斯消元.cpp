@@ -1,11 +1,15 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 typedef long long ll;
 
 /**
  * 常用数论算法
  * 包含：GCD/LCM、扩展欧几里得、乘法逆元、中国剩余定理
- */
+ * 前提条件：
+ *   - 乘法逆元存在 ⟺ gcd(a,m)=1；费马小定理另需 m 为质数；
+ *   - CRT 要求模数两两互质；ExCRT 不要求（可合并非互质模数）；
+ *   - 高斯消元解唯一需系数矩阵满秩；gaussMod 需主元与 mod 互质。
+*/
 
 // ==============================
 // 1. GCD / LCM

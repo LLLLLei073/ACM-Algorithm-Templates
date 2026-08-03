@@ -1,4 +1,4 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 typedef long long ll;
 
@@ -17,7 +17,12 @@ typedef long long ll;
  *   - 内部节点编号从 1 开始(1-indexed 建树), 叶子区间覆盖 [0, n-1]。
  *   - 注意: SegTree 用 0-indexed 对外(1-indexed 建树)、SegTreeAssign 也用
  *     0-indexed 对外, 复制使用时注意下标约定保持一致。
- */
+ * 前提条件：
+ *   - 对外接口 0-indexed（内部 1-indexed 建树），查询/修改传 [L,R] 闭区间；
+ *   - 区间和可能超 int，内部用 ll；
+ *   - 区间赋值版(懒标记 -1) 与区间加版(懒标记 0) 的懒标记语义不同，两者不可混用；
+ *   - 仅支持区间查询与区间修改，不支持动态插入/删除节点。
+*/
 
 /**
  * 线段树 — 区间加 + 区间求和

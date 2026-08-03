@@ -1,4 +1,4 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 typedef long long ll;
 
@@ -25,7 +25,11 @@ typedef long long ll;
  *           避免原先 vector<SAMNode> 中 resize(2n) 与 push_back 混用导致
  *           的重复分配, 以及 SAMNode 内含 next[26] 整块拷贝克隆的隐患。
  * =========================================================
- */
+ * 前提条件：
+ *   - 默认小写 26 字符集（next[26] / ch-'a' 可改）；
+ *   - 状态数约 2n-1，空间 O(n·字符集)；
+ *   - endpos 集合思想：parent 树按 len 降序累计 cnt 得每个状态出现次数。
+*/
 
 // ============ 后缀自动机 ============
 struct SuffixAutomaton {

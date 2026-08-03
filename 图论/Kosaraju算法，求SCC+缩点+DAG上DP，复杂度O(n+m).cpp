@@ -1,4 +1,4 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 
 /**
@@ -11,7 +11,12 @@ using namespace std;
  *
  * 与 Tarjan 对比: Kosaraju 需要两次 DFS + 反图，常数略大
  *   但逻辑更直观，容易理解和实现
- */
+ * 前提条件：
+ *   - 只适用于有向图；
+ *   - 需同时维护原图 adj 与反图 radj；
+ *   - 两次 DFS：原图求出栈序，反图按逆序求 SCC；
+ *   - 缩点后 DAG 上 DP 需先算好入度（拓扑序）。
+*/
 
 // ==============================================
 // 版本1: 仅求 SCC 个数和每个节点所属分量

@@ -1,10 +1,14 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 typedef long long ll;
 
 /**
  * 素数筛法合集
- */
+ * 前提条件：
+ *   - 内存 O(n)（n 过大注意内存）；
+ *   - LinearSieve::factorize 依赖最小质因子表，要求 x≤n；
+ *   - 试除法 factorize 为 O(√n)，适合单次大数分解。
+*/
 
 // 埃氏筛 O(n log log n)
 vector<int> sieveEratosthenes(int n) {

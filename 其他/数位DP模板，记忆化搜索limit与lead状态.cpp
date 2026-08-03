@@ -1,4 +1,4 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 typedef long long ll;
 
@@ -18,7 +18,11 @@ typedef long long ll;
  *   1) 统计 [0..n] 中满足某数字性质的数量 (数位和/次数/连续段);
  *   2) 数位 DP 转移拍平成向量后用矩阵快速幂 / 线段树支持大范围与带修 (H3-1008);
  *   3) 处理"不含某串""整除某数"等约束。
- */
+ * 前提条件：
+ *   - 数字先 to_string 从高位处理；
+ *   - memo 只在 !tight && !lead 时存取（否则结果受边界影响不能复用）；
+ *   - 状态维度（位数×状态数）需可控。
+*/
 
 // 示例: 统计 [0..n] 中数字 d 出现的次数 (0 ≤ d ≤ 9)
 ll countDigit(ll n, int d) {

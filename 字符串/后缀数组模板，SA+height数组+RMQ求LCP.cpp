@@ -1,4 +1,4 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 typedef long long ll;
 
@@ -26,7 +26,12 @@ typedef long long ll;
  *  · h[i] = LCP(sa[i], sa[i-1]), h[0] = 0; 任意两后缀的 LCP
  *    即为 h 数组区间最小值 (ST 表 / RMQ)。
  * =========================================================
- */
+ * 前提条件：
+ *   - 字符串非空（空串需特判）；
+ *   - 倍增法 O(n log n) 建 SA；
+ *   - h[i] = lcp(sa[i], sa[i-1])（h[0]=0）；
+ *   - 任意两后缀 LCP = 区间 RMQ 最小值（O(1) 查询）。
+*/
 
 struct SuffixArray {
     int n;

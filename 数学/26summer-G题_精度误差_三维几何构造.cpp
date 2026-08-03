@@ -1,4 +1,4 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 
 /**
@@ -25,7 +25,10 @@ using namespace std;
  * 一种通用构造：用正n+1边形的3D嵌入或分层构造
  * - 将点放在两个平行的圆上
  * - 或利用正则图形的笛卡尔积
- */
+ * 前提条件（★ 未解决草稿）：
+ *   - 仅实现 n=1..3 特例（2点/三角形/正四面体），n≥4 一般构造未完成；
+ *   - 坐标用 double，容许误差 ε=0.01。
+*/
 
 struct Point3D {
     double x, y, z;

@@ -1,4 +1,4 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 typedef long long ll;
 const int MOD = 1e9 + 7;
@@ -20,7 +20,12 @@ const int MOD = 1e9 + 7;
  * 同算法多用途:
  *   - 逆元 3 种求法 (费马/扩展欧几里得/线性递推) 详见 数论合集;
  *   - 卡特兰数用于括号/栈/嵌套区间计数。
- */
+ * 前提条件：
+ *   - 模数必须为质数（线性逆元/费马）；
+ *   - C(n,k) 要求 n < mod；大 n 小 mod 时用 Lucas；
+ *   - Precompute 数组大小为 n+1，查询下标需 ≤ n；
+ *   - 乘法注意 (mod-1)² 用 ll 防溢出。
+*/
 
 struct Precompute {
     vector<ll> fac, inv, finv;

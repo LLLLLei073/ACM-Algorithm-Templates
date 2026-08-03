@@ -1,4 +1,4 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 
 /**
@@ -15,7 +15,11 @@ using namespace std;
  * 可扩展: 只要二元运算满足幂等性 (x op x == x) 即可套用 ST 表,
  *   如 gcd / lcm / 按位与 / 按位或 等。查询公式:
  *   op(st[l][k], st[r-(1<<k)+1][k])。
- */
+ * 前提条件：
+ *   - 数组只读（建表后不支持修改）；
+ *   - 合并运算须满足幂等性（x op x == x）：max/min/gcd/按位与或；
+ *   - 0-indexed，查询 [l,r] 闭区间。
+*/
 template <typename T, typename Compare = less<T>>
 struct SparseTable {
     Compare cmp; // 比较器: less -> min, greater -> max

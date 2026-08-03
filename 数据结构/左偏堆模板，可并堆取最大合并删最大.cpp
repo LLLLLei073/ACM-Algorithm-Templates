@@ -1,4 +1,4 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 typedef long long ll;
 
@@ -20,7 +20,11 @@ typedef long long ll;
  *      型题目 (参考 N3-J: 子树信息向上合并成堆, 按约束取顶并删)
  *
  * 复杂度: 逐个插入建堆 O(n log n), 合并 O(log n), 取顶 O(1), 删顶 O(log n)。
- */
+ * 前提条件：
+ *   - 默认大根堆（取最大；取最小需反转比较符）；
+ *   - 每个集合需维护一个堆根，合并/弹顶 O(log n)；
+ *   - fa 用于找堆顶（带路径压缩时注意合并前先清空）。
+*/
 struct LeftistHeap {
     struct Node {
         int val, lc, rc, dist;

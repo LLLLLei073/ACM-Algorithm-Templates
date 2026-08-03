@@ -1,4 +1,4 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 typedef long long ll;
 
@@ -14,7 +14,11 @@ typedef long long ll;
  *
  * 其它 NTT 友好模数(可替换 MOD/G):
  *   1004535809(原根3), 469762049(3), 167772161(3) 等。
- */
+ * 前提条件：
+ *   - MOD 必须为 NTT 友好质数（形如 2^k·c+1 且有原根，如 998244353 原根 3）；
+ *   - 变换长度取 ≥|a|+|b|-1 的 2 的幂，且 ≤ 该质数支持的最大 2 的幂（998244353 为 2^23）；
+ *   - 输入系数需 < MOD；结果为模 MOD 的卷积。
+*/
 
 const int MOD = 998244353;
 const int G = 3;

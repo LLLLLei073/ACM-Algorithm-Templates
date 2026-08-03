@@ -1,4 +1,4 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 typedef long long ll;
 
@@ -17,7 +17,10 @@ typedef long long ll;
  * - 若 s 不能被 a 和 b 的差值整除，几乎总是YES(稀疏)
  * - 特殊情况：s 恰好等于某几个 a 或 b 的和时需跳跃
  * - 构造: 从前往后贪心，维护当前窗口和，接近s就换值
- */
+ * 前提条件：
+ *   - 要求 a≠b（子数组和随长度线性变化才有贪心依据）；
+ *   - 贪心维护滑动窗口和，命中 s 时换值；a、b 均命中则返回 NO。
+*/
 
 bool canConstruct(int a, int b, int n, ll s, vector<int>& result) {
     result.resize(n);

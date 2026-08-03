@@ -1,10 +1,13 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 
 /**
  * 拓扑排序 (Kahn算法 / BFS)
  * 返回拓扑序，若存在环则返回空vector
- */
+ * 前提条件：
+ *   - 只适用于有向图（DAG 才有拓扑序）；
+ *   - 存在环时 Kahn 返回空 vector，DFS 用三色标记判环。
+*/
 vector<int> toposort(int n, const vector<vector<int>>& adj) {
     vector<int> indeg(n + 1, 0);
     for (int u = 1; u <= n; u++)

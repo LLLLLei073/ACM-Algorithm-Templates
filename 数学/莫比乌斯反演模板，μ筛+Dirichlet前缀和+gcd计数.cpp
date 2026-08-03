@@ -1,4 +1,4 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 typedef long long ll;
 
@@ -12,7 +12,12 @@ typedef long long ll;
  *   2) Dirichlet 前缀和 (因子和) / 后缀和 (倍数和), O(n log log n);
  *   3) 结合 dsu on tree / 虚树做树上莫比乌斯统计 (H2-shu论、N5-F);
  *   4) 一般积性函数 (μ/φ/σ) 均可线性筛预处理。
- */
+ * 前提条件：
+ *   - 数组规模 O(n)，注意内存；
+ *   - 核心式 [gcd(i,j)=1]=Σ_{d|gcd} μ(d)；
+ *   - 整除分块需要 μ 的前缀和数组；
+ *   - 因子和/倍数和是原位累加，注意用 ll 防溢出。
+*/
 
 // 线性筛求 μ[1..n]
 vector<int> mobiusSieve(int n) {

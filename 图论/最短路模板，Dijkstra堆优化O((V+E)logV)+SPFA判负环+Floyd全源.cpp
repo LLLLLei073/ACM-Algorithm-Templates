@@ -1,4 +1,4 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 typedef long long ll;
 const ll INF = 1e18;
@@ -7,7 +7,11 @@ const ll INF = 1e18;
  * Dijkstra 最短路 (堆优化)
  * 适用于非负权边
  * 时间复杂度: O((V+E) log V)
- */
+ * 前提条件：
+ *   - Dijkstra 要求边权非负；
+ *   - SPFA 判负环用 cnt[v] > n（此时返回空 vector 表示负环）；
+ *   - Floyd O(n³)，适合小图；自环设 0、无边设 INF。
+*/
 vector<ll> dijkstra(int n, const vector<vector<pair<int, int>>>& adj, int s) {
     vector<ll> dist(n + 1, INF);
     priority_queue<pair<ll, int>, vector<pair<ll, int>>, greater<>> pq;

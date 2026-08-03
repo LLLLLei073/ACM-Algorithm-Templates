@@ -1,4 +1,4 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 typedef long long ll;
 
@@ -27,7 +27,11 @@ typedef long long ll;
  *    使匹配无需 while 跳 fail, 直接 u = nxt[u][c]。
  *  · 默认字符集为小写字母; 其余字符集把 26 / ch-'a' 相应替换即可。
  * =========================================================
- */
+ * 前提条件：
+ *   - 输入为"模式串集合 + 文本串"；
+ *   - 默认小写 26 字符集（改 ALPHA 与 ch-'a' 适配其他）；
+ *   - fail 树统计：BFS 逆序自底向上累加即得各模式串出现次数。
+*/
 
 struct AhoCorasick {
     static const int ALPHA = 26;

@@ -1,4 +1,4 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 
 /**
@@ -9,7 +9,12 @@ using namespace std;
  *   3. Bridge     : 求桥（记录桥的端点对 (u,v)）
  *   4. BridgeEdge : 边ID版求桥（记录每条边是否为桥，可处理重边/按边编号查询）
  * 复杂度均为 O(N + M)
- */
+ * 前提条件：
+ *   - SCC 用于有向图；割点/桥用于无向图；
+ *   - 边ID版 BridgeEdge 可正确处理重边；基础版 Bridge 遇重边需留意；
+ *   - 图不连通时对每个连通分量分别 DFS；
+ *   - dfn/low 等数组需开到 n+1。
+*/
 
 // ============ 1. 强连通分量 (SCC) — Tarjan ============
 struct TarjanSCC {

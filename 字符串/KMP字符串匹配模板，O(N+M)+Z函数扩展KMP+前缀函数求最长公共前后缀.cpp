@@ -1,11 +1,15 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 
 /**
  * KMP 字符串匹配
  * 在文本串 s 中查找所有模式串 p 的出现位置
  * 时间复杂度: O(|s| + |p|)
- */
+ * 前提条件：
+ *   - 文本/模式均为 0-indexed；
+ *   - pi[i] 表示 p[0..i] 的最长公共前后缀长度；
+ *   - kmp 返回所有匹配起始下标（i-m+1）。
+*/
 
 // 求 next 数组 (前缀函数)
 // pi[i] = p[0..i]的最长公共前后缀长度

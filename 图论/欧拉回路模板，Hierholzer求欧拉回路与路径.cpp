@@ -1,4 +1,4 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 typedef long long ll;
 
@@ -17,7 +17,12 @@ typedef long long ll;
  * 复杂度：O(V + E)
  * 用途：恢复排列/顺序（如 26省赛 N5-C：每张卡片两端印有数字，数字为点、卡片为边，
  *       求一条欧拉路径即可还原卡片的排列顺序）；单词接龙、数独、一笔画等。
- */
+ * 前提条件：
+ *   - 忽略孤立点后图须连通；
+ *   - 无向图：所有点度数为偶（回路）/ 恰 2 个奇度点（路径）；
+ *   - 有向图：所有点入度=出度（回路）/ 恰一个出度多 1、一个入度多 1（路径）；
+ *   - 按边 id 存边以正确处理重边。
+*/
 
 struct Euler {
     int n;

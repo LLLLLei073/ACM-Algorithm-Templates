@@ -1,4 +1,4 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 typedef long long ll;
 
@@ -20,7 +20,11 @@ typedef long long ll;
  *
  * 复杂度：找环 O(n)，树DP O(n)，环上 DP O(L) 或 O(L^2)（L 为环长）。
  * 参考题目：H3-1009（基环树期望/定向）、洛谷 P2607 骑士（环形最大独立集）等。
- */
+ * 前提条件：
+ *   - 无向连通图含唯一环（或多环的基环森林按分量处理）；
+ *   - 先拓扑剪枝（删 deg=1 叶子）找环，再对挂树做 treeDP，最后在环上 DP/枚举方向；
+ *   - 环上 DP 常用"破环成链复制两倍"。
+*/
 
 struct PseudoForest {
     int n;

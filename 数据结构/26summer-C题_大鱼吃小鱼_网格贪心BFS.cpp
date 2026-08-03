@@ -1,4 +1,4 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 typedef long long ll;
 
@@ -17,7 +17,11 @@ typedef long long ll;
  *       该格可通行并扩展它的四邻。吃最小可吃的是最优的（先吃小的永远不会亏）。
  *
  * 类型2：二分最小的目标初始大小 t，使 eatCount(x,y,t) 达到"能到达的全部鱼数"。
- */
+ * 前提条件（草稿/部分实现）：
+ *   - 吃鱼规则：只能移到相邻格、目标鱼 ≤ 自身、吃完自身+1、已吃格可通行、障碍不可通行；
+ *   - 坐标加密：真实坐标 = 输入 ^ last_ans（需在调用处解密）；
+ *   - query2 需要该格已放鱼；本实现为单次 O(面积 log 面积)，大量询问需离线并查集优化。
+*/
 
 const int dx[] = {-1, 1, 0, 0};
 const int dy[] = {0, 0, -1, 1};

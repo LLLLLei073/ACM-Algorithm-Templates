@@ -1,4 +1,4 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 typedef unsigned long long ull;
 typedef __int128 i128;
@@ -8,7 +8,11 @@ typedef __int128 i128;
  * 判断大整数 n 是否为素数
  * 时间复杂度: O(T * k * log³n)，k 为测试基数个数
  * 使用前 11 个质数作为基，n < 2^64 时判断确定性正确
- */
+ * 前提条件：
+ *   - 前 11 个质数作基对 n<2^64 确定性正确；
+ *   - isPrimeFast 随机基为概率算法（迭代次数决定可靠度）；
+ *   - n 用 unsigned long long，模乘用 __int128 防溢出。
+*/
 
 // 快速幂 (__int128 防溢出)
 i128 modPow(i128 a, i128 b, i128 mod) {

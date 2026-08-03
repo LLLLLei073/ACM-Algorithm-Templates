@@ -1,4 +1,4 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 typedef unsigned long long ull;
 
@@ -17,7 +17,11 @@ typedef unsigned long long ull;
  *
  * 进阶 (注释参考): 均衡格雷码 (Balanced Gray Code) 用于"相邻两个子集权值和差距最小"
  *   的枚举 (如子集和/TSP 类优化), 需要额外维护, 此处不展开。
- */
+ * 前提条件：
+ *   - 枚举用 1ULL<<n 防溢出（n≤63）；
+ *   - 编码 k^(k>>1)、解码逐位累计异或；
+ *   - 枚举 2^n 个编码为指数开销，n 需 ≤20 左右。
+*/
 
 // 二进制 -> 格雷码: gray(k) = k ^ (k >> 1)
 inline ull toGray(ull x) { return x ^ (x >> 1); }

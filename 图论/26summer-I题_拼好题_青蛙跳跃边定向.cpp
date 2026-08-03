@@ -1,4 +1,4 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 
 /**
@@ -36,7 +36,10 @@ using namespace std;
  * 2. 将树边从父→子定向
  * 3. 返祖边/非树边反向(子→祖先)以创建环
  * 4. 保证所有点出度≥1且图中存在需要的结构
- */
+ * 前提条件（★ 未解决草稿）：
+ *   - 定向使每点出度≥1 的思路已给，但"发散性（反射群/Coxeter）"判定未完成；
+ *   - 代码不保证正确，勿直接用于提交。
+*/
 
 vector<pair<int,int>> orientEdges(int n, const vector<pair<int,int>>& edges,
                                    const vector<int>& m_adj) {

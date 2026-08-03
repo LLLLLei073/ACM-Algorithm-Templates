@@ -1,4 +1,4 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 typedef long long ll;
 
@@ -21,7 +21,12 @@ typedef long long ll;
  *
  * 复杂度: 建树 O(n log n), 单次插入(版本) O(log n), 单次查询 O(log n),
  *         空间 O(n log n)。
- */
+ * 前提条件：
+ *   - 需先对值域离散化，build/update 在值域 [1, n] 上；
+ *   - 数组静态只读；
+ *   - 空间 O(n log n)，注意内存上限；
+ *   - 用于"区间第 k 小/第 k 大、区间内最小若干元素"类问题。
+*/
 struct ChairmanTree {
     int n;                   // 值域大小 [1..n] (离散化后)
     vector<int> lc, rc, sum; // 左孩子 / 右孩子 / 子树元素个数

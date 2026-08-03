@@ -1,65 +1,118 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 
 /**
  * 经典DP模板合集
  * 包含：01背包、完全背包、多重背包、LCS、LIS、编辑距离
- */
+ * 前提条件：
+ *   - 背包容量/价值用 int 或 ll（视数据范围）；
+ *   - 01 背包**本身不要求输入有序**；需要排序时用 struct Stuff{ w, v } 保证 w/v 绑定不串位；
+ *   - "恰好装满"用 -INF(NEG) 初始化且只从可达态转移；
+ *   - 完全背包 j 正序、多重背包先二进制拆分再按 01 做；
+ *   - LCS/编辑距离 O(nm)，n,m 需适中；LIS O(n log n)。
+*/
+
+// ==============================
+// 0. 物品结构体: w=重量, v=价值
+//    重量/价值成对存放, 排序时不会错位。需要按序处理时直接 sort(items) 即可。
+//    注: 标准 01/完全/多重背包的 DP 本身不要求输入有序; 某些变体(如带依赖、
+//        需按重量从小到大处理)才会用到排序, 用本结构体排序后 w 和 v 始终绑定。
+// ==============================
+struct Stuff {
+    int w, v;                                 // 重量, 价值
+    bool operator<(const Stuff& o) const { return w < o.w; } // 默认按重量升序
+};
 
 // ==============================
 // 1. 01背包 (每件物品最多选一次)
 // dp[j] = max(dp[j], dp[j - w] + v)
 // ==============================
-int knapsack01(const vector<int>& weight, const vector<int>& value, int cap) {
+int knapsack01(const vector<Stuff>& items, int cap) {
     vector<int> dp(cap + 1, 0);
-    int n = weight.size();
-    for (int i = 0; i < n; i++)
-        for (int j = cap; j >= weight[i]; j--)
-            dp[j] = max(dp[j], dp[j - weight[i]] + value[i]);
+    for (auto& it : items)
+        for (int j = cap; j >= it.w; j--)
+            dp[j] = max(dp[j], dp[j - it.w] + it.v);
     return dp[cap];
+}
+
+// 01背包 - 恰好装满: dp[k] = 恰好装到重量 k 时的最大价值
+// 初始化 dp[0]=0, dp[j>0]=NEG(不可达); 转移仅从可达状态更新(避免从不可达态累加)。
+// 返回 dp 数组(下标 0..cap); 若 dp[k] < 0 表示无法恰好装满 k。
+// 同算法多用途: 同样写法适用于完全/多重背包的"恰好装满"(把 j 循环方向改对即可);
+// 若求"恰好装满的最小价值" 把 max 改 min 并把 NEG 换成 INF。
+vector<long long> knapsack01Exact(const vector<Stuff>& items, int cap) {
+    const long long NEG = -4e18;
+    vector<long long> dp(cap + 1, NEG);
+    dp[0] = 0;
+    for (auto& it : items)
+        for (int j = cap; j >= it.w; j--)
+            if (dp[j - it.w] != NEG)
+                dp[j] = max(dp[j], dp[j - it.w] + it.v);
+    return dp;
+}
+
+// 01背包 - 恰好装满 cap 的最大价值; 装不满返回哨兵(负无穷)。
+long long knapsack01ExactValue(const vector<Stuff>& items, int cap) {
+    return knapsack01Exact(items, cap)[cap];
 }
 
 // ==============================
 // 2. 完全背包 (每种物品无限次)
 // 把01背包的 j 倒序变成正序即可
 // ==============================
-int knapsackComplete(const vector<int>& weight, const vector<int>& value, int cap) {
+int knapsackComplete(const vector<Stuff>& items, int cap) {
     vector<int> dp(cap + 1, 0);
-    int n = weight.size();
-    for (int i = 0; i < n; i++)
-        for (int j = weight[i]; j <= cap; j++)  // 注意：正序
-            dp[j] = max(dp[j], dp[j - weight[i]] + value[i]);
+    for (auto& it : items)
+        for (int j = it.w; j <= cap; j++)  // 注意：正序
+            dp[j] = max(dp[j], dp[j - it.w] + it.v);
     return dp[cap];
 }
 
 // ==============================
-// 3. 多重背包 (每种物品有 count[i] 个)
+// 3. 多重背包 (每种物品有 cnt[i] 个)
 // 二进制拆分优化: O(n*C*log(sum))
 // ==============================
-int knapsackMultiple(vector<int> weight, vector<int> value, vector<int> cnt, int cap) {
+int knapsackMultiple(const vector<Stuff>& items, const vector<int>& cnt, int cap) {
     vector<int> dp(cap + 1, 0);
-    int n = weight.size();
-
-    // 二进制拆分
-    vector<int> newW, newV;
+    int n = items.size();
+    vector<Stuff> bin; // 二进制拆分后的 01 物品
     for (int i = 0; i < n; i++) {
         int c = cnt[i];
         for (int k = 1; k <= c; k <<= 1) {
-            newW.push_back(weight[i] * k);
-            newV.push_back(value[i] * k);
+            bin.push_back({items[i].w * k, items[i].v * k});
             c -= k;
         }
-        if (c > 0) {
-            newW.push_back(weight[i] * c);
-            newV.push_back(value[i] * c);
-        }
+        if (c > 0) bin.push_back({items[i].w * c, items[i].v * c});
     }
-
-    // 01背包
-    for (int i = 0; i < (int)newW.size(); i++)
-        for (int j = cap; j >= newW[i]; j--)
-            dp[j] = max(dp[j], dp[j - newW[i]] + newV[i]);
+    for (auto& it : bin)
+        for (int j = cap; j >= it.w; j--)
+            dp[j] = max(dp[j], dp[j - it.w] + it.v);
     return dp[cap];
+}
+
+// ==============================
+// (兼容) 旧式两数组接口: 由 weight/value 数组构造 vector<Stuff> 后转调 struct 版
+// ==============================
+vector<Stuff> makeItems(const vector<int>& weight, const vector<int>& value) {
+    vector<Stuff> items;
+    for (size_t i = 0; i < weight.size(); i++)
+        items.push_back({weight[i], value[i]});
+    return items;
+}
+int knapsack01(const vector<int>& weight, const vector<int>& value, int cap) {
+    return knapsack01(makeItems(weight, value), cap);
+}
+vector<long long> knapsack01Exact(const vector<int>& weight, const vector<int>& value, int cap) {
+    return knapsack01Exact(makeItems(weight, value), cap);
+}
+long long knapsack01ExactValue(const vector<int>& weight, const vector<int>& value, int cap) {
+    return knapsack01Exact(makeItems(weight, value), cap)[cap];
+}
+int knapsackComplete(const vector<int>& weight, const vector<int>& value, int cap) {
+    return knapsackComplete(makeItems(weight, value), cap);
+}
+int knapsackMultiple(vector<int> weight, vector<int> value, vector<int> cnt, int cap) {
+    return knapsackMultiple(makeItems(weight, value), cnt, cap);
 }
 
 // ==============================

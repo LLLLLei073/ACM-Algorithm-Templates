@@ -1,4 +1,4 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 typedef long long ll;
 const ll INF = 1e18;
@@ -6,7 +6,12 @@ const ll INF = 1e18;
 /**
  * Dinic 最大流算法
  * 时间复杂度: O(V^2 * E)，实际通常很快
- */
+ * 前提条件：
+ *   - 节点编号 1..n，容量/流量用 ll；
+ *   - Dinic 依赖反向边（模板内置 addEdge 会建）；
+ *   - MCMF 要求图上无负权圈，反向边 cost 取负；
+ *   - 匈牙利：左部节点各自连向可匹配的右部节点。
+*/
 struct Dinic {
     struct Edge {
         int to, rev;

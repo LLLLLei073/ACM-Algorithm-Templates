@@ -1,4 +1,4 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 typedef long long ll;
 
@@ -13,7 +13,11 @@ typedef long long ll;
  *   2) 每次取 [L, R] 个: 当 L=1 时退化为经典(败态为 (R+1) 的倍数);
  *      一般 [L,R] 或任意取数集合 -> 用 SG (见下方 BashSetGame / 博弈SG函数模板);
  *   3) 多堆巴什 / 阶梯巴什: 各堆 SG 异或合成 (见 博弈SG函数模板)。
- */
+ * 前提条件：
+ *   - 经典巴什：每次取 1..m 且 m≥1，n%(m+1)≠0 先手必胜；
+ *   - 反巴什（取最后者负）：n%(m+1)==1 为败态；
+ *   - 任意取数集合退化为减法游戏，用 SG 判定。
+*/
 
 // 经典巴什: n 个物品每次取 1..m, 取最后一子者胜。返回先手是否必胜
 bool bashWin(ll n, ll m) { return n % (m + 1) != 0; }

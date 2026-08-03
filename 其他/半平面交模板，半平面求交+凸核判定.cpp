@@ -1,4 +1,4 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 typedef long long ll;
 
@@ -18,7 +18,12 @@ typedef long long ll;
  *   3) 直线可见性、凸覆盖、半平面裁剪等。
  * 注意: 本文件自包含（不复用其它几何文件, 内含全部所需结构）; 若所求区域无界,
  *   可先加入一个足够大的边界矩形（四条大矩形半平面）使其有界。
- */
+ * 前提条件：
+ *   - 半平面定义为"有向边左侧"（逆时针方向，ax+by+c≥0）；
+ *   - 需处理平行去重与退化（求交分母为 0 时）；
+ *   - 凸核可能为空（交集为空），需判空；
+ *   - 用 double + EPS。
+*/
 
 const double EPS = 1e-9;
 

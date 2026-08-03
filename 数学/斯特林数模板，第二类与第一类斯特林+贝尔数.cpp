@@ -1,4 +1,4 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 typedef long long ll;
 
@@ -15,7 +15,11 @@ typedef long long ll;
  *   1) 幂和转组合: x^m = Σ_{k=0..m} S(m,k)·k!·C(x,k), 用于 Σ i^m;
  *   2) 计数题的第二类斯特林 (集合划分, H1-I);
  *   3) 单行/单列可用 NTT + 卷积 O(n log n) 求解 (本文件给 O(n²) 基础版)。
- */
+ * 前提条件：
+ *   - 本模板为 O(n²) DP，n 需适中；
+ *   - 模数须为质数（求逆元用费马）；
+ *   - combSmall 要求 x+1 < mod，否则需 Lucas。
+*/
 
 struct Stirling {
     int n;

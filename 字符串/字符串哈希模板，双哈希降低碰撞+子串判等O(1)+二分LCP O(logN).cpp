@@ -1,4 +1,4 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 typedef unsigned long long ull;
 
@@ -6,7 +6,12 @@ typedef unsigned long long ull;
  * 字符串哈希 (String Hashing)
  * 使用双哈希降低冲突概率
  * 支持：子串哈希、判断子串相等
- */
+ * 前提条件：
+ *   - 单哈希存在碰撞风险，双哈希碰撞概率≈1/(MOD1·MOD2)；
+ *   - BASE 取大于字符集的数（131/13331），MOD 取大质数（1e9+7/1e9+9/2^61-1）；
+ *   - 预处理 O(n) 后，子串判等 O(1)、二分 LCP O(log n)；
+ *   - 注意 1-indexed 下标约定。
+*/
 struct StringHash {
     // 双哈希模数 — 也可以只用第一个
     static const ull MOD1 = 1000000007;

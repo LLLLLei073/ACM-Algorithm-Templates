@@ -5,6 +5,10 @@ using namespace std;
  * Trie 字典树
  * 支持插入字符串、查询字符串/前缀
  * son[节点编号][字符] = 子节点编号，根节点为0
+ * 前提条件：
+ *   - 默认小写 26 字符集（改 ALPHABET 适配其他字符集）；
+ *   - 01-Trie 处理数值范围由 MAXBIT 决定（本模板 30 位约覆盖 1e9，更大需加大 MAXBIT）；
+ *   - 插入/查询复杂度 O(|S|)。
  */
 struct Trie {
     static const int ALPHABET = 26;

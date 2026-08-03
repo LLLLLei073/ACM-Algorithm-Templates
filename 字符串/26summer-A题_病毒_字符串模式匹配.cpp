@@ -1,4 +1,4 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 
 /**
@@ -17,7 +17,11 @@ using namespace std;
  * - 长度不为8直接排除
  * - 只需要检查奇数位(0-indexed: 0,2,4,6)不是元音
  * - 偶数位(0-indexed: 1,3,5,7)是元音
- */
+ * 前提条件（完整题解）：
+ *   - 输入：n 行，每行一个长度 8 的小写字符串；
+ *   - 约束 n≤1e5、总长度≤1e6；
+ *   - 输出 Suspected Virus / Well-Being。
+*/
 
 bool isVowel(char c) {
     return c == 'a' || c == 'e' || c == 'i' || c == 'o' || c == 'u';

@@ -1,4 +1,4 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 typedef long long ll;
 
@@ -25,7 +25,11 @@ typedef long long ll;
  *   3) 中序还原性质: 任意子树对应原序列一段连续区间, 可做"区间分治"
  *
  * 复杂度: 建树 O(n), 求管辖区间 O(n), RMQ(倍增 LCA) O(n log n) 预处理 / O(log n) 查询。
- */
+ * 前提条件：
+ *   - 元素全序可比；
+ *   - "以某点为根的子树区间 = 该值作为区间最值的范围" 在值互异时严格成立，等值需约定处理；
+ *   - 单调栈 O(n) 建树。
+*/
 struct CartesianTree {
     vector<int> lc, rc, fa; // 左/右孩子、父亲 (0 表示空), 下标与 a 对齐 (1-indexed)
     int root;               // 树根位置

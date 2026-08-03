@@ -1,4 +1,4 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 typedef long long ll;
 
@@ -6,7 +6,11 @@ typedef long long ll;
  * 快速幂 (二分幂)
  * 计算 a^b % mod
  * 时间复杂度: O(log b)
- */
+ * 前提条件：
+ *   - 快速幂模数任意（正整数）；
+ *   - 矩阵需满足可乘（本模板为方阵，可自行改 N 与类型）；
+ *   - fib(n) 用 2×2 矩阵，乘方前元素先取模。
+*/
 ll qpow(ll a, ll b, ll mod) {
     ll res = 1;
     a %= mod;

@@ -1,10 +1,14 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 
 /**
  * 并查集 (Disjoint Set Union / Union-Find)
  * 支持路径压缩和按秩合并
- */
+ * 前提条件：
+ *   - 节点编号 1..n（数组开 n+1）；
+ *   - 带权并查集要求权值满足可合并/可传递关系（value[a]-value[b]=w）；
+ *   - 路径压缩后 find 均摊 O(α(n))。
+*/
 struct DSU {
     vector<int> parent, sz;
 

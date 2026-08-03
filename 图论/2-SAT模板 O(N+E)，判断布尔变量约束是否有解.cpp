@@ -1,4 +1,4 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 
 /**
@@ -10,7 +10,11 @@ using namespace std;
  * 用 Tarjan SCC 判强连通分量: 若 x 与 ¬x 在同一 SCC 中则无解
  * 时间复杂度: O(N + E)
  * 参考题目: HDU3062
- */
+ * 前提条件：
+ *   - 变量编号 1..n，拆成 2n 个节点；
+ *   - 有解 ⟺ x 与 ¬x 不在同一 SCC（基于 Tarjan SCC）；
+ *   - 适用于布尔变量的逻辑约束可满足性判定。
+*/
 
 struct TwoSAT {
     int n, timer = 0, sccCnt = 0;

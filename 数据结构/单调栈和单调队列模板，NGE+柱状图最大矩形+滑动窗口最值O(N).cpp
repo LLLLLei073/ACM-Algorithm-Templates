@@ -1,10 +1,15 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 
 /**
  * 单调栈
  * 常用于：寻找每个元素左右两侧第一个大于/小于它的元素
- */
+ * 前提条件：
+ *   - 每次调用 O(n)；
+ *   - 重复元素按题意选择比较符（NGE 用 < 还是 ≤）；
+ *   - 柱状图最大矩形依赖"递增栈 + 末尾 0 哨兵"；
+ *   - 单调队列维护的是下标，注意窗口边界 i-k。
+*/
 
 // 寻找每个元素右侧第一个大于它的元素下标 (Next Greater Element)
 vector<int> nextGreaterElement(const vector<int>& a) {

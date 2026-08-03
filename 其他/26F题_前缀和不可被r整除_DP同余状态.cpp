@@ -1,4 +1,4 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 typedef long long ll;
 
@@ -19,7 +19,11 @@ typedef long long ll;
  * 注：r 可达 1e9，O(n·r) 在大 r 下不可行；原作者笔记中的"堆贪心"
  *     经对拍证实是错的（会低估代价），故此处以正确 DP 为准。
  *     大 r 的 O(n log n) 优化暂未完成（见文件底部思路）。复杂度 O(n·r) 时间 / O(r) 空间。
- */
+ * 前提条件：
+ *   - 已改为正确 O(n·r) DP：r 很大（如 1e9）时不可行；
+ *   - dp[i][0] 恒为 INF（前缀和不能为 0）；
+ *   - 大 r 的 O(n log n) 优化尚未完成。
+*/
 
 ll minCostPrefixNotDivisible(const vector<int>& a, const vector<int>& c, int r) {
     int n = (int)a.size();

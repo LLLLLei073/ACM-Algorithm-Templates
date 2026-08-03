@@ -1,11 +1,15 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 typedef long long ll;
 
 /**
  * Prim 最小生成树 (邻接矩阵, O(n^2))
  * 适用于稠密图
- */
+ * 前提条件：
+ *   - 图不连通时返回 -1；
+ *   - Prim 用邻接矩阵 O(n²)，适合稠密图；
+ *   - Kruskal 边排序 O(m log m)，适合稀疏图。
+*/
 ll prim(int n, const vector<vector<ll>>& g) {
     // g[i][j] 为边权，INF 表示无边
     const ll INF = 1e18;

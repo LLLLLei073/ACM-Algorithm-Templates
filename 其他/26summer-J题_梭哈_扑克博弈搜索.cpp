@@ -1,4 +1,4 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 
 /**
@@ -16,7 +16,12 @@ using namespace std;
  *
  * 输入格式（假设）：每行 8 个字符串：对手4明牌 + 我方4明牌，如 "AS KD QH JC 9D 8S 7H 6C"。
  * 输出：WIN / LOSE / DRAW。
- */
+ * 前提条件：
+ *   - 暗牌不能与已亮/已选牌重复；
+ *   - 输入格式为每行 8 个 "RS" 式字符串（4 明+4 明）；
+ *   - 枚举量约 44×43，T 大时注意常数；
+ *   - 牌型比较先 type 后 cmp，覆盖 A2345 顺子特例。
+*/
 
 struct Card { int r, s; }; // r: 2..14 (A=14), s: 0..3 (S,H,D,C)
 

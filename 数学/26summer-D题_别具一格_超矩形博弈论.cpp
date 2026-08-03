@@ -1,4 +1,4 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 typedef long long ll;
 const int MOD = 998244353;
@@ -23,7 +23,10 @@ const int MOD = 998244353;
  *   验证：gcd(2,2)=2✓, gcd(6,8,2)=2≠10✗
  * - 实际公式：答案 = min(s_i) ? 2≠min(2,2)=2✓, 10≠min(6,8,2)=2✗
  * - 更有可能与各维度的某种组合有关
- */
+ * 前提条件（★ 未解决草稿）：
+ *   - A(n)-B(n) 主渐近系数公式未推导出，solveD 为占位返回 0；
+ *   - m≤5e5、s_i≤1e9 且为偶数，代码不可直接提交。
+*/
 
 // 快速幂
 ll qpow(ll a, ll b, ll mod) {

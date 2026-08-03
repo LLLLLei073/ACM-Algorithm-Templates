@@ -1,4 +1,4 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 typedef long long ll;
 
@@ -29,7 +29,11 @@ typedef long long ll;
  *         单次 LCA / 询问 O(log n)。
  * 注意: 本模板针对连通图; 图不连通时重构树为多棵森林,
  *       跨连通块的 LCA/可达性无意义 (可对每个连通块单独建或加超级根)。
- */
+ * 前提条件：
+ *   - 面向无向图，按边权升序建树；
+ *   - 原图连通时，"路径上最大最小边权" = 重构树上两点 LCA 的点权；
+ *   - 原图不连通时为森林，需分别处理（或加虚拟根）。
+*/
 struct KruskalTree {
     int n;                          // 原图点数
     vector<array<int,3>> edges;     // 边集 {w, u, v} (w 为边权)

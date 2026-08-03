@@ -1,4 +1,4 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 typedef long long ll;
 
@@ -24,7 +24,10 @@ typedef long long ll;
  * - 再通过交换调整使f(P') mod n = f(P) mod n
  * - 如果初始f值已经满足条件则直接输出
  * - 否则找一个交换对使权值变化量为目标差值
- */
+ * 前提条件（★ 未解决草稿）：
+ *   - computeF 依赖 26summer-E 的 f(P) 定义（未知），构造无法运行；
+ *   - O(n²) 枚举在 n≤2e5 下超时。
+*/
 
 ll computeF(const vector<int>& P) {
     int n = P.size();

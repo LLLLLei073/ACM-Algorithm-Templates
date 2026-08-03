@@ -1,4 +1,4 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 
 /**
@@ -7,7 +7,11 @@ using namespace std;
  * 支持单点更新、区间查询
  * 支持单点更新、区间查询
  * 时间复杂度: O(log n)
- */
+ * 前提条件：
+ *   - 下标 1-indexed 且 x ∈ [1, n]（0 号位不用）；
+ *   - 单点修改+区间查询用 Fenwick；区间修改+区间查询用双差分 BIT FenwickRange；
+ *   - 和可能超 int，用 long long。
+*/
 struct Fenwick {
     vector<long long> tree;
     int n;

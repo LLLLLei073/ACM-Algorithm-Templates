@@ -1,4 +1,4 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 typedef long long ll;
 
@@ -28,7 +28,10 @@ typedef long long ll;
  * - 从低血量的敌人开始处理
  * - 模拟: 维护当前法力，不足时补足初始法力
  * - 由于 n ≤ 30，总血量 ≤ 2^{30} 太大，只能按位模拟
- */
+ * 前提条件（★ 未解决草稿）：
+ *   - 最优 Link/Attack 调度未完成，主循环为空；
+ *   - 血量达 2^30，只能按位/按级别模拟。
+*/
 
 ll minInitialMana(int n, ll m, const vector<ll>& cnt) {
     // cnt[i] = 等级i+1的敌人数

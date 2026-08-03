@@ -1,4 +1,4 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 typedef long long ll;
 
@@ -14,7 +14,11 @@ typedef long long ll;
  *   1) 判断某值能否被集合异或表示 (N2-B 线性基);
  *   2) 最大/第 k 小异或和;
  *   3) 可扩展到任意模 2 向量空间 (多维向量线性基)。
- */
+ * 前提条件：
+ *   - 值域在 2^62 内（LOG=62，更大需加大并改 ll 为 i128 或分块）；
+ *   - 调用 kth 前必须先 rebuild()；
+ *   - 可表示值的个数 = 2^rank，k ∈ [0, 2^rank)。
+*/
 
 struct LinearBasis {
     static const int LOG = 62; // 处理 2^62 以内, 需要更大可改 63

@@ -1,10 +1,15 @@
-#include <bits/stdc++.h>
+﻿#include <bits/stdc++.h>
 using namespace std;
 
 /**
  * 计算几何基础模板
  * 包含：点/向量表示、叉积、点积、方向判断、凸包
- */
+ * 前提条件：
+ *   - double 计算注意精度，比较一律用 sgn/EPS；
+ *   - 整点几何（如闵可夫斯基和）改用 ll 版（见文末示例）；
+ *   - 点在多边形：先判 onSegment（在边上返回 0）；
+ *   - 最近点对分治前需先按 x 排序。
+*/
 
 const double EPS = 1e-9;
 const double PI = acos(-1.0);
