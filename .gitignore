@@ -1,0 +1,12 @@
+# 编辑器/环境配置
+.claude/
+.codex/
+.vscode/
+
+# 备份
+web-viewer/index.html.bak
+
+# 编译产物
+*.exe
+*.o
+*.obj
