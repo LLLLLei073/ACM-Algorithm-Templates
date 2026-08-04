@@ -23,40 +23,38 @@ typedef long long ll;
 
 const int MAXBITS = 105;
 
-struct AugLinearBasis {
-    bitset<MAXBITS> p[MAXBITS]; // p[i]: 最高位为 i 的基向量
-    unsigned long long tag[MAXBITS]; // 该基向量组合对应的右端值
-    bool has[MAXBITS];
+bitset<MAXBITS> augBasisP[MAXBITS];
+unsigned long long augBasisTag[MAXBITS];
+bool augBasisHas[MAXBITS];
 
-    AugLinearBasis() { memset(has, 0, sizeof has); memset(tag, 0, sizeof tag); }
+void augBasisInit() {
+    memset(augBasisHas, 0, sizeof augBasisHas);
+    memset(augBasisTag, 0, sizeof augBasisTag);
+}
 
-    // 返回最高位（从高到低扫描 bitset）
-    static int highbit(const bitset<MAXBITS>& v) {
-        for (int i = MAXBITS - 1; i >= 0; i--)
-            if (v.test(i)) return i;
-        return -1;
+int augBasisHighbit(const bitset<MAXBITS>& v) {
+    for (int i = MAXBITS - 1; i >= 0; i--)
+        if (v.test(i)) return i;
+    return -1;
+}
+
+bool augBasisInsert(bitset<MAXBITS> v, unsigned long long s) {
+    for (int bit = MAXBITS - 1; bit >= 0; bit--) {
+        if (!v.test(bit)) continue;
+        if (!augBasisHas[bit]) { augBasisP[bit] = v; augBasisTag[bit] = s; augBasisHas[bit] = true; return true; }
+        v ^= augBasisP[bit];
+        s ^= augBasisTag[bit];
     }
+    return s == 0;
+}
 
-    // 插入方程 v·G = s；若与已有方程矛盾返回 false（无解）
-    bool insert(bitset<MAXBITS> v, unsigned long long s) {
-        for (int bit = MAXBITS - 1; bit >= 0; bit--) {
-            if (!v.test(bit)) continue;
-            if (!has[bit]) { p[bit] = v; tag[bit] = s; has[bit] = true; return true; }
-            v ^= p[bit];
-            s ^= tag[bit];
-        }
-        return s == 0; // v 消成 0 但右端非 0 -> 矛盾
+pair<bool, unsigned long long> augBasisQuery(bitset<MAXBITS> v) {
+    unsigned long long s = 0;
+    for (int bit = MAXBITS - 1; bit >= 0; bit--) {
+        if (!v.test(bit)) continue;
+        if (!augBasisHas[bit]) return {false, 0};
+        v ^= augBasisP[bit];
+        s ^= augBasisTag[bit];
     }
-
-    // 询问向量 v：返回 (是否唯一确定, 确定值)；否则 value 无意义
-    pair<bool, unsigned long long> query(bitset<MAXBITS> v) {
-        unsigned long long s = 0;
-        for (int bit = MAXBITS - 1; bit >= 0; bit--) {
-            if (!v.test(bit)) continue;
-            if (!has[bit]) return {false, 0}; // 不在张成空间 -> 无法确定
-            v ^= p[bit];
-            s ^= tag[bit];
-        }
-        return {true, s}; // v 被完全消成 0，s 即唯一确定值
-    }
-};
+    return {true, s};
+}

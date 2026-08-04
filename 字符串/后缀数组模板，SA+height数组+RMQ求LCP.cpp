@@ -33,128 +33,113 @@ typedef long long ll;
  *   - 任意两后缀 LCP = 区间 RMQ 最小值（O(1) 查询）。
 */
 
-struct SuffixArray {
-    int n;
-    string s;
-    vector<int> sa, rk, h; // sa: 后缀排序; rk[i] = i 在 sa 中的排名
-                           // h[i] = LCP(sa[i], sa[i-1]), h[0]=0
-    vector<int> lg;
-    vector<vector<int>> st; // ST 表维护 h 区间最小值
+int saN;
+string saStr;
+vector<int> saSA, saRk, saH;
+vector<int> saLg;
+vector<vector<int>> saSt;
 
-    // 倍增 + 基数排序构建 SA (内部给 s 末尾加哨兵 '$', 需小于所有字符)
-    static vector<int> buildSA(const string& str) {
-        string t = str + "$";
-        int nn = (int)t.size();
-        vector<int> p(nn), c(nn), cnt(max(256, nn), 0);
-        // 第一轮: 按单个字符排序
-        for (int i = 0; i < nn; i++) cnt[(unsigned char)t[i]]++;
-        for (int i = 1; i < 256; i++) cnt[i] += cnt[i - 1];
-        for (int i = 0; i < nn; i++) p[--cnt[(unsigned char)t[i]]] = i;
-        c[p[0]] = 0;
-        int cls = 1;
+vector<int> saBuildSA(const string& str) {
+    string t = str + "$";
+    int nn = (int)t.size();
+    vector<int> p(nn), c(nn), cnt(max(256, nn), 0);
+    for (int i = 0; i < nn; i++) cnt[(unsigned char)t[i]]++;
+    for (int i = 1; i < 256; i++) cnt[i] += cnt[i - 1];
+    for (int i = 0; i < nn; i++) p[--cnt[(unsigned char)t[i]]] = i;
+    c[p[0]] = 0;
+    int cls = 1;
+    for (int i = 1; i < nn; i++) {
+        if (t[p[i]] != t[p[i - 1]]) cls++;
+        c[p[i]] = cls - 1;
+    }
+    vector<int> pn(nn), cn(nn);
+    for (int k = 1; k < nn; k <<= 1) {
+        for (int i = 0; i < nn; i++) {
+            pn[i] = p[i] - k;
+            if (pn[i] < 0) pn[i] += nn;
+        }
+        fill(cnt.begin(), cnt.begin() + cls, 0);
+        for (int i = 0; i < nn; i++) cnt[c[pn[i]]]++;
+        for (int i = 1; i < cls; i++) cnt[i] += cnt[i - 1];
+        for (int i = nn - 1; i >= 0; i--) p[--cnt[c[pn[i]]]] = pn[i];
+        cn[p[0]] = 0;
+        cls = 1;
         for (int i = 1; i < nn; i++) {
-            if (t[p[i]] != t[p[i - 1]]) cls++;
-            c[p[i]] = cls - 1;
+            pair<int, int> cur = {c[p[i]], c[(p[i] + k) % nn]};
+            pair<int, int> prv = {c[p[i - 1]], c[(p[i - 1] + k) % nn]};
+            if (cur != prv) cls++;
+            cn[p[i]] = cls - 1;
         }
-        // 倍增: 已按前 k 个字符排序, 扩展到 2k 个
-        vector<int> pn(nn), cn(nn);
-        for (int k = 1; k < nn; k <<= 1) {
-            for (int i = 0; i < nn; i++) { // 第二关键字 = 前 k 个字符的偏移
-                pn[i] = p[i] - k;
-                if (pn[i] < 0) pn[i] += nn;
-            }
-            fill(cnt.begin(), cnt.begin() + cls, 0); // 基数排序
-            for (int i = 0; i < nn; i++) cnt[c[pn[i]]]++;
-            for (int i = 1; i < cls; i++) cnt[i] += cnt[i - 1];
-            for (int i = nn - 1; i >= 0; i--) p[--cnt[c[pn[i]]]] = pn[i];
-            cn[p[0]] = 0;
-            cls = 1;
-            for (int i = 1; i < nn; i++) {
-                pair<int, int> cur = {c[p[i]], c[(p[i] + k) % nn]};
-                pair<int, int> prv = {c[p[i - 1]], c[(p[i - 1] + k) % nn]};
-                if (cur != prv) cls++;
-                cn[p[i]] = cls - 1;
-            }
-            c.swap(cn);
+        c.swap(cn);
+    }
+    return vector<int>(p.begin() + 1, p.end());
+}
+
+void saBuildRMQ() {
+    saLg.assign(saN + 1, 0);
+    for (int i = 2; i <= saN; i++) saLg[i] = saLg[i / 2] + 1;
+    int K = saLg[saN] + 1;
+    saSt.assign(saN, vector<int>(K));
+    for (int i = 0; i < saN; i++) saSt[i][0] = saH[i];
+    for (int j = 1; j < K; j++)
+        for (int i = 0; i + (1 << j) - 1 < saN; i++)
+            saSt[i][j] = min(saSt[i][j - 1], saSt[i + (1 << (j - 1))][j - 1]);
+}
+
+int saRmq(int l, int r) {
+    int k = saLg[r - l + 1];
+    return min(saSt[l][k], saSt[r - (1 << k) + 1][k]);
+}
+
+void saBuild(const string& str) {
+    saStr = str;
+    saN = (int)saStr.size();
+    if (saN == 0) return;
+    saSA = saBuildSA(saStr);
+    saRk.assign(saN, 0);
+    for (int i = 0; i < saN; i++) saRk[saSA[i]] = i;
+    saH.assign(saN, 0);
+    int k = 0;
+    for (int i = 0; i < saN; i++) {
+        if (saRk[i] == 0) { k = 0; continue; }
+        int j = saSA[saRk[i] - 1];
+        while (i + k < saN && j + k < saN && saStr[i + k] == saStr[j + k]) k++;
+        saH[saRk[i]] = k;
+        if (k) k--;
+    }
+    saBuildRMQ();
+}
+
+int saLcp(int i, int j) {
+    if (i == j) return saN - i;
+    int a = saRk[i], b = saRk[j];
+    if (a > b) swap(a, b);
+    return saRmq(a + 1, b);
+}
+
+long long saCountDistinct() {
+    long long total = 1LL * saN * (saN + 1) / 2;
+    for (int i = 0; i < saN; i++) total -= saH[i];
+    return total;
+}
+
+string saKthSubstring(long long k) {
+    long long seen = 0;
+    for (int i = 0; i < saN; i++) {
+        long long cur = (long long)(saN - saSA[i]) - saH[i];
+        if (k <= seen + cur) {
+            long long len = saH[i] + (k - seen);
+            return saStr.substr(saSA[i], len);
         }
-        // p[0] 是哨兵 '$' 所在位置, 其余项即后缀排序
-        return vector<int>(p.begin() + 1, p.end());
+        seen += cur;
     }
-
-    // 构建 sa / rk / h, 并预处理 ST 表
-    void build(const string& str) {
-        s = str;
-        n = (int)s.size();
-        if (n == 0) return;
-        sa = buildSA(s);
-        rk.assign(n, 0);
-        for (int i = 0; i < n; i++) rk[sa[i]] = i;
-        // Kasai 算法求 height (O(n)): h[i] = LCP(sa[i], sa[i-1])
-        h.assign(n, 0);
-        int k = 0;
-        for (int i = 0; i < n; i++) {
-            if (rk[i] == 0) { k = 0; continue; }
-            int j = sa[rk[i] - 1];
-            while (i + k < n && j + k < n && s[i + k] == s[j + k]) k++;
-            h[rk[i]] = k;
-            if (k) k--;
-        }
-        buildRMQ();
-    }
-
-    void buildRMQ() {
-        lg.assign(n + 1, 0);
-        for (int i = 2; i <= n; i++) lg[i] = lg[i / 2] + 1;
-        int K = lg[n] + 1;
-        st.assign(n, vector<int>(K));
-        for (int i = 0; i < n; i++) st[i][0] = h[i];
-        for (int j = 1; j < K; j++)
-            for (int i = 0; i + (1 << j) - 1 < n; i++)
-                st[i][j] = min(st[i][j - 1], st[i + (1 << (j - 1))][j - 1]);
-    }
-
-    // h[l..r] 区间最小值 (l, r 均为 0-indexed)
-    int rmq(int l, int r) {
-        int k = lg[r - l + 1];
-        return min(st[l][k], st[r - (1 << k) + 1][k]);
-    }
-
-    // 位置 i, j 两个后缀的 LCP (ST 表 RMQ, O(1))
-    int lcp(int i, int j) {
-        if (i == j) return n - i;
-        int a = rk[i], b = rk[j];
-        if (a > b) swap(a, b);
-        // LCP(sa[a], sa[b]) = min(h[a+1 .. b])
-        return rmq(a + 1, b);
-    }
-
-    // 本质不同子串个数 = n(n+1)/2 - Σ height
-    long long countDistinct() {
-        long long total = 1LL * n * (n + 1) / 2;
-        for (int i = 0; i < n; i++) total -= h[i];
-        return total;
-    }
-
-    // 字典序第 k 小子串 (1-indexed); 不存在返回空串
-    string kthSubstring(long long k) {
-        long long seen = 0;
-        for (int i = 0; i < n; i++) {
-            long long cur = (long long)(n - sa[i]) - h[i]; // 该后缀新增子串数
-            if (k <= seen + cur) {
-                long long len = h[i] + (k - seen);
-                return s.substr(sa[i], len);
-            }
-            seen += cur;
-        }
-        return "";
-    }
-};
+    return "";
+}
 
 /**
  * 用法示例:
- *   SuffixArray sa;
- *   sa.build("banana");
- *   int x = sa.lcp(1, 3);              // "anana" 与 "ana" 的 LCP = 3
- *   ll  c = sa.countDistinct();        // 本质不同子串数
- *   string kth = sa.kthSubstring(7);   // 字典序第 7 小子串
+ *   saBuild("banana");
+ *   int x = saLcp(1, 3);              // "anana" 与 "ana" 的 LCP = 3
+ *   ll  c = saCountDistinct();        // 本质不同子串数
+ *   string kth = saKthSubstring(7);   // 字典序第 7 小子串
  */

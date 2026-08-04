@@ -30,38 +30,44 @@ template <int N>
 struct Matrix {
     ll a[N][N];
     int n;
-
-    Matrix(int _n = N, bool identity = false) : n(_n) {
-        memset(a, 0, sizeof(a));
-        if (identity)
-            for (int i = 0; i < n; i++) a[i][i] = 1;
-    }
-
-    Matrix operator*(const Matrix& other) const {
-        Matrix res(n);
-        for (int i = 0; i < n; i++)
-            for (int k = 0; k < n; k++)
-                if (a[i][k])
-                    for (int j = 0; j < n; j++)
-                        res.a[i][j] = (res.a[i][j] + a[i][k] * other.a[k][j]);
-        return res;
-    }
 };
 
 template <int N>
+void matInit(Matrix<N>& m, int _n, bool identity = false) {
+    m.n = _n;
+    memset(m.a, 0, sizeof(m.a));
+    if (identity)
+        for (int i = 0; i < m.n; i++) m.a[i][i] = 1;
+}
+
+template <int N>
+Matrix<N> matMul(const Matrix<N>& a, const Matrix<N>& b) {
+    Matrix<N> res;
+    res.n = a.n;
+    memset(res.a, 0, sizeof(res.a));
+    for (int i = 0; i < a.n; i++)
+        for (int k = 0; k < a.n; k++)
+            if (a.a[i][k])
+                for (int j = 0; j < a.n; j++)
+                    res.a[i][j] = (res.a[i][j] + a.a[i][k] * b.a[k][j]);
+    return res;
+}
+
+template <int N>
 Matrix<N> matPow(Matrix<N> a, ll b, ll mod) {
-    Matrix<N> res(a.n, true);
+    Matrix<N> res;
+    matInit(res, a.n, true);
     for (int i = 0; i < a.n; i++)
         for (int j = 0; j < a.n; j++)
             a.a[i][j] %= mod;
     while (b) {
         if (b & 1) {
-            res = res * a;
+            res = matMul(res, a);
             for (int i = 0; i < res.n; i++)
                 for (int j = 0; j < res.n; j++)
                     res.a[i][j] %= mod;
         }
-        a = a * a;
+        a = matMul(a, a);
         for (int i = 0; i < a.n; i++)
             for (int j = 0; j < a.n; j++)
                 a.a[i][j] %= mod;
@@ -71,7 +77,7 @@ Matrix<N> matPow(Matrix<N> a, ll b, ll mod) {
 }
 
 /**
- * 斐波那契数列 — 矩阵快速幂
+ * 斐波那契数列 - 矩阵快速幂
  * F[0]=0, F[1]=1
  * [F[n]  ]   = [1 1]^(n-1) * [F[1]]
  * [F[n-1]]     [1 0]         [F[0]]
@@ -79,6 +85,7 @@ Matrix<N> matPow(Matrix<N> a, ll b, ll mod) {
 ll fib(ll n, ll mod) {
     if (n <= 1) return n;
     Matrix<2> M;
+    matInit(M, 2);
     M.a[0][0] = M.a[0][1] = M.a[1][0] = 1;
     M.a[1][1] = 0;
     M = matPow(M, n - 1, mod);

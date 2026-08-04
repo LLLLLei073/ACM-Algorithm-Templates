@@ -2,7 +2,7 @@
 using namespace std;
 
 /**
- * LCA 最近公共祖先 — 三种实现对比
+ * LCA 最近公共祖先 - 三种实现对比
  * ┌─────────────┬────────────────┬──────────────┬──────────────────────────────┐
  * │ 方法        │ 预处理         │ 单次查询     │ 适用场景                      │
  * ├─────────────┼────────────────┼──────────────┼──────────────────────────────┤
@@ -29,138 +29,143 @@ using namespace std;
  * LCA 最近公共祖先 (倍增法 Binary Lifting)
  * 预处理: O(n log n), 查询: O(log n)
  */
-struct LCA {
+struct LCAState {
     int n, LOG;
     vector<vector<int>> adj, up;
     vector<int> depth;
-
-    LCA(int _n) : n(_n) {
-        LOG = __lg(n) + 1;
-        adj.resize(n + 1);
-        up.assign(n + 1, vector<int>(LOG));
-        depth.resize(n + 1, 0);
-    }
-
-    void addEdge(int u, int v) {
-        adj[u].push_back(v);
-        adj[v].push_back(u);
-    }
-
-    void dfs(int u, int fa) {
-        up[u][0] = fa;
-        for (int i = 1; i < LOG; i++)
-            up[u][i] = up[up[u][i - 1]][i - 1];
-        for (int v : adj[u]) {
-            if (v == fa) continue;
-            depth[v] = depth[u] + 1;
-            dfs(v, u);
-        }
-    }
-
-    void build(int root = 1) {
-        dfs(root, root);
-    }
-
-    int query(int u, int v) {
-        if (depth[u] < depth[v]) swap(u, v);
-        int diff = depth[u] - depth[v];
-        for (int i = 0; i < LOG; i++)
-            if (diff & (1 << i)) u = up[u][i];
-        if (u == v) return u;
-        for (int i = LOG - 1; i >= 0; i--) {
-            if (up[u][i] != up[v][i]) {
-                u = up[u][i];
-                v = up[v][i];
-            }
-        }
-        return up[u][0];
-    }
-
-    // 两点距离
-    int dist(int u, int v) {
-        return depth[u] + depth[v] - 2 * depth[query(u, v)];
-    }
-
-    // 从 u 向上走 k 步
-    int kthAncestor(int u, int k) {
-        for (int i = 0; i < LOG; i++)
-            if (k & (1 << i)) u = up[u][i];
-        return u;
-    }
-
-    // 路径 u->v 上第 k 个节点 (从 u 开始，k=0 是 u)
-    int kthOnPath(int u, int v, int k) {
-        int lca = query(u, v);
-        int d1 = depth[u] - depth[lca];
-        if (k <= d1) return kthAncestor(u, k);
-        int d2 = depth[v] - depth[lca];
-        return kthAncestor(v, d1 + d2 - k);
-    }
 };
+
+void lcaInit(LCAState& g, int n) {
+    g.n = n;
+    g.LOG = __lg(n) + 1;
+    g.adj.assign(n + 1, {});
+    g.up.assign(n + 1, vector<int>(g.LOG));
+    g.depth.assign(n + 1, 0);
+}
+
+void lcaAddEdge(LCAState& g, int u, int v) {
+    g.adj[u].push_back(v);
+    g.adj[v].push_back(u);
+}
+
+void lcaDfs(LCAState& g, int u, int fa) {
+    g.up[u][0] = fa;
+    for (int i = 1; i < g.LOG; i++)
+        g.up[u][i] = g.up[g.up[u][i - 1]][i - 1];
+    for (int v : g.adj[u]) {
+        if (v == fa) continue;
+        g.depth[v] = g.depth[u] + 1;
+        lcaDfs(g, v, u);
+    }
+}
+
+void lcaBuild(LCAState& g, int root = 1) {
+    lcaDfs(g, root, root);
+}
+
+int lcaQuery(LCAState& g, int u, int v) {
+    if (g.depth[u] < g.depth[v]) swap(u, v);
+    int diff = g.depth[u] - g.depth[v];
+    for (int i = 0; i < g.LOG; i++)
+        if (diff & (1 << i)) u = g.up[u][i];
+    if (u == v) return u;
+    for (int i = g.LOG - 1; i >= 0; i--) {
+        if (g.up[u][i] != g.up[v][i]) {
+            u = g.up[u][i];
+            v = g.up[v][i];
+        }
+    }
+    return g.up[u][0];
+}
+
+// 两点距离
+int lcaDist(LCAState& g, int u, int v) {
+    return g.depth[u] + g.depth[v] - 2 * g.depth[lcaQuery(g, u, v)];
+}
+
+// 从 u 向上走 k 步
+int lcaKthAncestor(LCAState& g, int u, int k) {
+    for (int i = 0; i < g.LOG; i++)
+        if (k & (1 << i)) u = g.up[u][i];
+    return u;
+}
+
+// 路径 u->v 上第 k 个节点 (从 u 开始，k=0 是 u)
+int lcaKthOnPath(LCAState& g, int u, int v, int k) {
+    int lca = lcaQuery(g, u, v);
+    int d1 = g.depth[u] - g.depth[lca];
+    if (k <= d1) return lcaKthAncestor(g, u, k);
+    int d2 = g.depth[v] - g.depth[lca];
+    return lcaKthAncestor(g, v, d1 + d2 - k);
+}
 
 // ============================================================================
 // 节2 Tarjan 离线 O(N+Q)
 // ============================================================================
 /**
- * LCA — Tarjan 离线算法
+ * LCA - Tarjan 离线算法
  * 处理所有查询总复杂度 O(n + q) (使用并查集)
  * 注意：必须先 addQuery 录入全部查询，再 solve
  */
-struct LCA_Tarjan {
+struct LCATarjanState {
     vector<vector<int>> adj;
     vector<vector<pair<int, int>>> queries; // queries[u] = {{v, query_id}}
     vector<int> parent, ans;
     vector<bool> vis;
-
-    LCA_Tarjan(int n) : adj(n + 1), queries(n + 1), parent(n + 1), vis(n + 1, false) {
-        iota(parent.begin(), parent.end(), 0);
-    }
-
-    int find(int x) {
-        return parent[x] == x ? x : parent[x] = find(parent[x]);
-    }
-
-    void addEdge(int u, int v) {
-        adj[u].push_back(v);
-        adj[v].push_back(u);
-    }
-
-    void addQuery(int u, int v, int id) {
-        queries[u].push_back({v, id});
-        queries[v].push_back({u, id});
-    }
-
-    void dfs(int u, int fa) {
-        vis[u] = true;
-        for (int v : adj[u]) {
-            if (v == fa) continue;
-            dfs(v, u);
-            parent[v] = u; // 合并到父节点
-        }
-        for (auto [v, id] : queries[u]) {
-            if (vis[v]) {
-                ans[id] = find(v);
-            }
-        }
-    }
-
-    vector<int> solve(int n, int q, int root = 1) {
-        ans.resize(q);
-        dfs(root, root);
-        return ans;
-    }
 };
+
+void lcaTarjanInit(LCATarjanState& g, int n) {
+    g.adj.assign(n + 1, {});
+    g.queries.assign(n + 1, {});
+    g.parent.resize(n + 1);
+    iota(g.parent.begin(), g.parent.end(), 0);
+    g.vis.assign(n + 1, false);
+}
+
+int lcaTarjanFind(LCATarjanState& g, int x) {
+    return g.parent[x] == x ? x : g.parent[x] = lcaTarjanFind(g, g.parent[x]);
+}
+
+void lcaTarjanAddEdge(LCATarjanState& g, int u, int v) {
+    g.adj[u].push_back(v);
+    g.adj[v].push_back(u);
+}
+
+void lcaTarjanAddQuery(LCATarjanState& g, int u, int v, int id) {
+    g.queries[u].push_back({v, id});
+    g.queries[v].push_back({u, id});
+}
+
+void lcaTarjanDfs(LCATarjanState& g, int u, int fa) {
+    g.vis[u] = true;
+    for (int v : g.adj[u]) {
+        if (v == fa) continue;
+        lcaTarjanDfs(g, v, u);
+        g.parent[v] = u; // 合并到父节点
+    }
+    for (auto [v, id] : g.queries[u]) {
+        if (g.vis[v]) {
+            g.ans[id] = lcaTarjanFind(g, v);
+        }
+    }
+}
+
+vector<int> lcaTarjanSolve(LCATarjanState& g, int n, int q, int root = 1) {
+    g.ans.resize(q);
+    lcaTarjanDfs(g, root, root);
+    return g.ans;
+}
 
 // ============================================================================
 // 节3 欧拉序+ST表 O(1)/查询
 // ============================================================================
 /**
- * LCA — Euler Tour + ST表 (欧拉序 + RMQ)
+ * LCA - Euler Tour + ST表 (欧拉序 + RMQ)
  * 预处理: O(n log n), 单次查询: O(1)
  * 比倍增法查询更快，适合查询量极大时使用
  * 原理: 树的欧拉序列上任意两点 u,v 的 LCA 是 u,v 首次出现位置间深度最小的节点
  */
-struct LCA_ST {
+struct LCASTState {
     int n;
     vector<vector<int>> adj;
     vector<int> euler;      // 欧拉序
@@ -170,62 +175,66 @@ struct LCA_ST {
 
     // ST 表: st[i][j] = 欧拉序 [i, i+2^j-1] 中深度最小的节点
     vector<vector<int>> st;
-
-    LCA_ST(int _n) : n(_n), adj(n + 1),
-        first(n + 1, -1), depth(n + 1) {}
-
-    void addEdge(int u, int v) {
-        adj[u].push_back(v);
-        adj[v].push_back(u);
-    }
-
-    // DFS 生成欧拉序列
-    void dfs(int u, int fa) {
-        first[u] = euler.size();
-        euler.push_back(u);
-
-        for (int v : adj[u]) {
-            if (v == fa) continue;
-            depth[v] = depth[u] + 1;
-            dfs(v, u);
-            euler.push_back(u); // 回溯时也加入
-        }
-    }
-
-    void build(int root = 1) {
-        depth[root] = 0;
-        dfs(root, 0);
-
-        int sz = euler.size();
-
-        // 预处理 log2
-        log2.resize(sz + 1);
-        log2[1] = 0;
-        for (int i = 2; i <= sz; i++)
-            log2[i] = log2[i / 2] + 1;
-
-        int K = log2[sz] + 1;
-        st.assign(sz, vector<int>(K));
-
-        for (int i = 0; i < sz; i++)
-            st[i][0] = euler[i];
-
-        for (int j = 1; j < K; j++) {
-            for (int i = 0; i + (1 << j) - 1 < sz; i++) {
-                int a = st[i][j - 1];
-                int b = st[i + (1 << (j - 1))][j - 1];
-                st[i][j] = depth[a] < depth[b] ? a : b;
-            }
-        }
-    }
-
-    // 查询 LCA, O(1)
-    int query(int u, int v) {
-        int l = first[u], r = first[v];
-        if (l > r) swap(l, r);     // [l, r] 区间
-        int k = log2[r - l + 1];
-        int a = st[l][k];
-        int b = st[r - (1 << k) + 1][k];
-        return depth[a] < depth[b] ? a : b;
-    }
 };
+
+void lcaStInit(LCASTState& g, int n) {
+    g.n = n;
+    g.adj.assign(n + 1, {});
+    g.first.assign(n + 1, -1);
+    g.depth.assign(n + 1, 0);
+}
+
+void lcaStAddEdge(LCASTState& g, int u, int v) {
+    g.adj[u].push_back(v);
+    g.adj[v].push_back(u);
+}
+
+// DFS 生成欧拉序列
+void lcaStDfs(LCASTState& g, int u, int fa) {
+    g.first[u] = g.euler.size();
+    g.euler.push_back(u);
+
+    for (int v : g.adj[u]) {
+        if (v == fa) continue;
+        g.depth[v] = g.depth[u] + 1;
+        lcaStDfs(g, v, u);
+        g.euler.push_back(u); // 回溯时也加入
+    }
+}
+
+void lcaStBuild(LCASTState& g, int root = 1) {
+    g.depth[root] = 0;
+    lcaStDfs(g, root, 0);
+
+    int sz = g.euler.size();
+
+    // 预处理 log2
+    g.log2.resize(sz + 1);
+    g.log2[1] = 0;
+    for (int i = 2; i <= sz; i++)
+        g.log2[i] = g.log2[i / 2] + 1;
+
+    int K = g.log2[sz] + 1;
+    g.st.assign(sz, vector<int>(K));
+
+    for (int i = 0; i < sz; i++)
+        g.st[i][0] = g.euler[i];
+
+    for (int j = 1; j < K; j++) {
+        for (int i = 0; i + (1 << j) - 1 < sz; i++) {
+            int a = g.st[i][j - 1];
+            int b = g.st[i + (1 << (j - 1))][j - 1];
+            g.st[i][j] = g.depth[a] < g.depth[b] ? a : b;
+        }
+    }
+}
+
+// 查询 LCA, O(1)
+int lcaStQuery(LCASTState& g, int u, int v) {
+    int l = g.first[u], r = g.first[v];
+    if (l > r) swap(l, r);     // [l, r] 区间
+    int k = g.log2[r - l + 1];
+    int a = g.st[l][k];
+    int b = g.st[r - (1 << k) + 1][k];
+    return g.depth[a] < g.depth[b] ? a : b;
+}

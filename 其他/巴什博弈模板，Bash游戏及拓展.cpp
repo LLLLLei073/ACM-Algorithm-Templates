@@ -29,25 +29,27 @@ bool bashWinMisere(ll n, ll m) { return n % (m + 1) != 1; }
 // 取数集合 S (任意子集, 每次可取 S 中任一不超过当前堆数的数量) 的巴什:
 //   退化为减法游戏, 用 SG 判定: 必胜 <=> sg(n) != 0
 //   O(n * |S|) 预处理
-struct BashSetGame {
-    int maxN;
-    vector<int> S, sg;
-    BashSetGame(int n, vector<int> s) : maxN(n), S(s), sg(n + 1, -1) {}
-    int calc(int x) {
-        if (x < 0) return 0;
-        if (sg[x] != -1) return sg[x];
-        set<int> st;
-        for (int t : S) if (t <= x) st.insert(calc(x - t));
-        int g = 0;
-        while (st.count(g)) g++;
-        return sg[x] = g;
-    }
-    bool win(int x) { return calc(x) != 0; }
-};
+// 取数集合巴什博弈: 退化为减法游戏, 用 SG 判定: 必胜 <=> sg(n) != 0
+//   O(n * |S|) 预处理
+// 状态: S=取数集合, sg=SG值表(-1未计算)
+void bashSetGameInit(vector<int>& S, vector<int>& sg, int maxN, const vector<int>& moveSet) {
+    S = moveSet;
+    sg.assign(maxN + 1, -1);
+}
+int bashSetGameCalc(const vector<int>& S, vector<int>& sg, int x) {
+    if (x < 0) return 0;
+    if (sg[x] != -1) return sg[x];
+    set<int> st;
+    for (int t : S) if (t <= x) st.insert(bashSetGameCalc(S, sg, x - t));
+    int g = 0;
+    while (st.count(g)) g++;
+    return sg[x] = g;
+}
+bool bashSetGameWin(const vector<int>& S, vector<int>& sg, int x) { return bashSetGameCalc(S, sg, x) != 0; }
 
 // ============================================================================
 // 使用示例:
 //   bashWin(10, 3);            // 10%4=2 !=0 -> 先手必胜
 //   bashWinMisere(10, 3);      // 10%4=2 !=1 -> 先手必胜(反巴什)
-//   BashSetGame g(100, {1,3,5}); g.win(10);   // 取数集合 {1,3,5} 是否必胜
+//   vector<int> S, sg; bashSetGameInit(S, sg, 100, {1,3,5}); bashSetGameWin(S, sg, 10);  // 取数集合 {1,3,5} 是否必胜
 // ============================================================================

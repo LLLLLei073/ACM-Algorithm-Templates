@@ -12,72 +12,58 @@ using namespace std;
  *   - 单点修改+区间查询用 Fenwick；区间修改+区间查询用双差分 BIT FenwickRange；
  *   - 和可能超 int，用 long long。
 */
-struct Fenwick {
-    vector<long long> tree;
-    int n;
+void fenwickInit(vector<long long>& tree, int& n, int _n) {
+    n = _n;
+    tree.resize(n + 1);
+}
 
-    Fenwick(int _n) : n(_n) {
-        tree.resize(n + 1);
-    }
+void fenwickAdd(vector<long long>& tree, int n, int x, long long v) {
+    for (; x <= n; x += x & -x)
+        tree[x] += v;
+}
 
-    // 单点增加: a[x] += v
-    void add(int x, long long v) {
-        for (; x <= n; x += x & -x)
-            tree[x] += v;
-    }
+long long fenwickSum(vector<long long>& tree, int x) {
+    long long res = 0;
+    for (; x > 0; x -= x & -x)
+        res += tree[x];
+    return res;
+}
 
-    // 前缀和: a[1] + ... + a[x]
-    long long sum(int x) {
-        long long res = 0;
-        for (; x > 0; x -= x & -x)
-            res += tree[x];
-        return res;
-    }
-
-    // 区间和: a[l] + ... + a[r]
-    long long query(int l, int r) {
-        return sum(r) - sum(l - 1);
-    }
-};
+long long fenwickQuery(vector<long long>& tree, int l, int r) {
+    return fenwickSum(tree, r) - fenwickSum(tree, l - 1);
+}
 
 /**
- * 树状数组 — 区间修改 + 区间查询
+ * 树状数组 - 区间修改 + 区间查询
  * 使用两个树状数组维护差分
  */
-struct FenwickRange {
-    vector<long long> t1, t2;
-    int n;
+void fenwickRangeInit(vector<long long>& t1, vector<long long>& t2, int& n, int _n) {
+    n = _n;
+    t1.resize(n + 2);
+    t2.resize(n + 2);
+}
 
-    FenwickRange(int _n) : n(_n) {
-        t1.resize(n + 2);
-        t2.resize(n + 2);
-    }
+void fenwickRangeAddHelper(vector<long long>& t, int n, int x, long long v) {
+    for (; x <= n; x += x & -x) t[x] += v;
+}
 
-    void _add(vector<long long>& t, int x, long long v) {
-        for (; x <= n; x += x & -x) t[x] += v;
-    }
+long long fenwickRangeSumHelper(vector<long long>& t, int x) {
+    long long res = 0;
+    for (; x > 0; x -= x & -x) res += t[x];
+    return res;
+}
 
-    long long _sum(vector<long long>& t, int x) {
-        long long res = 0;
-        for (; x > 0; x -= x & -x) res += t[x];
-        return res;
-    }
+void fenwickRangeAdd(vector<long long>& t1, vector<long long>& t2, int n, int l, int r, long long v) {
+    fenwickRangeAddHelper(t1, n, l, v);
+    fenwickRangeAddHelper(t1, n, r + 1, -v);
+    fenwickRangeAddHelper(t2, n, l, v * (l - 1));
+    fenwickRangeAddHelper(t2, n, r + 1, -v * r);
+}
 
-    // 区间加: [l, r] += v
-    void add(int l, int r, long long v) {
-        _add(t1, l, v);
-        _add(t1, r + 1, -v);
-        _add(t2, l, v * (l - 1));
-        _add(t2, r + 1, -v * r);
-    }
+long long fenwickRangePrefix(vector<long long>& t1, vector<long long>& t2, int x) {
+    return fenwickRangeSumHelper(t1, x) * x - fenwickRangeSumHelper(t2, x);
+}
 
-    // 前缀和
-    long long _prefix(int x) {
-        return _sum(t1, x) * x - _sum(t2, x);
-    }
-
-    // 区间和: [l, r]
-    long long query(int l, int r) {
-        return _prefix(r) - _prefix(l - 1);
-    }
-};
+long long fenwickRangeQuery(vector<long long>& t1, vector<long long>& t2, int l, int r) {
+    return fenwickRangePrefix(t1, t2, r) - fenwickRangePrefix(t1, t2, l - 1);
+}

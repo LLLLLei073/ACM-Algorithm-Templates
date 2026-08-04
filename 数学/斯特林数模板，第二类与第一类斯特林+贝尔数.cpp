@@ -3,7 +3,7 @@ using namespace std;
 typedef long long ll;
 
 /**
- * 斯特林数 — 第二类 / 第一类 + 贝尔数
+ * 斯特林数 - 第二类 / 第一类 + 贝尔数
  *
  * 第二类斯特林数 S(n,k): n 个有标号元素划分成 k 个非空集合的方案数。
  *   S(n,k) = S(n-1,k-1) + k·S(n-1,k), 边界 S(0,0)=1。
@@ -21,83 +21,74 @@ typedef long long ll;
  *   - combSmall 要求 x+1 < mod，否则需 Lucas。
 */
 
-struct Stirling {
-    int n;
-    ll mod;
-    vector<vector<ll>> s2, s1; // 第二类 / 第一类 (无符号)
-    vector<ll> fac, invfac;    // 阶乘 / 阶乘逆元 (用于幂和)
+int stirlingN;
+ll stirlingMod;
+vector<vector<ll>> stirlingS2, stirlingS1;
+vector<ll> stirlingFac, stirlingInvfac;
 
-    Stirling(int _n, ll _mod = 1e9 + 7) : n(_n), mod(_mod) {
-        init();
-    }
+ll stirlingQpow(ll a, ll b) {
+    ll r = 1; a %= stirlingMod;
+    while (b) { if (b & 1) r = r * a % stirlingMod; a = a * a % stirlingMod; b >>= 1; }
+    return r;
+}
 
-    void init() {
-        fac.assign(n + 2, 1);
-        for (int i = 1; i <= n + 1; i++) fac[i] = fac[i - 1] * i % mod;
-        invfac.assign(n + 2, 1);
-        invfac[n + 1] = qpow(fac[n + 1], mod - 2);
-        for (int i = n; i >= 0; i--) invfac[i] = invfac[i + 1] * (i + 1) % mod;
+void stirlingInit(int _n, ll _mod) {
+    stirlingN = _n;
+    stirlingMod = _mod;
+    stirlingFac.assign(stirlingN + 2, 1);
+    for (int i = 1; i <= stirlingN + 1; i++) stirlingFac[i] = stirlingFac[i - 1] * i % stirlingMod;
+    stirlingInvfac.assign(stirlingN + 2, 1);
+    stirlingInvfac[stirlingN + 1] = stirlingQpow(stirlingFac[stirlingN + 1], stirlingMod - 2);
+    for (int i = stirlingN; i >= 0; i--) stirlingInvfac[i] = stirlingInvfac[i + 1] * (i + 1) % stirlingMod;
 
-        s2.assign(n + 1, vector<ll>(n + 1, 0));
-        s1.assign(n + 1, vector<ll>(n + 1, 0));
-        s2[0][0] = 1;
-        s1[0][0] = 1;
-        for (int i = 1; i <= n; i++) {
-            for (int k = 1; k <= i; k++) {
-                s2[i][k] = (s2[i - 1][k - 1] + (ll)k * s2[i - 1][k]) % mod;
-                s1[i][k] = (s1[i - 1][k - 1] + (ll)(i - 1) * s1[i - 1][k]) % mod;
-            }
+    stirlingS2.assign(stirlingN + 1, vector<ll>(stirlingN + 1, 0));
+    stirlingS1.assign(stirlingN + 1, vector<ll>(stirlingN + 1, 0));
+    stirlingS2[0][0] = 1;
+    stirlingS1[0][0] = 1;
+    for (int i = 1; i <= stirlingN; i++) {
+        for (int k = 1; k <= i; k++) {
+            stirlingS2[i][k] = (stirlingS2[i - 1][k - 1] + (ll)k * stirlingS2[i - 1][k]) % stirlingMod;
+            stirlingS1[i][k] = (stirlingS1[i - 1][k - 1] + (ll)(i - 1) * stirlingS1[i - 1][k]) % stirlingMod;
         }
     }
+}
 
-    ll qpow(ll a, ll b) const {
-        ll r = 1; a %= mod;
-        while (b) { if (b & 1) r = r * a % mod; a = a * a % mod; b >>= 1; }
-        return r;
-    }
+ll stirlingC(int x, int k) {
+    if (k < 0 || k > x || x > stirlingN + 1) return 0;
+    return stirlingFac[x] * stirlingInvfac[k] % stirlingMod * stirlingInvfac[x - k] % stirlingMod;
+}
 
-    ll C(int x, int k) const {
-        if (k < 0 || k > x || x > n + 1) return 0;
-        return fac[x] * invfac[k] % mod * invfac[x - k] % mod;
+ll stirlingCombSmall(ll x, int k) {
+    if (k < 0 || x < k) return 0;
+    ll num = 1, den = 1;
+    for (int i = 0; i < k; i++) {
+        num = num * ((x - i) % stirlingMod) % stirlingMod;
+        den = den * (i + 1) % stirlingMod;
     }
+    return num * stirlingQpow(den, stirlingMod - 2) % stirlingMod;
+}
 
-    // 通用组合数 C(x,k) mod p, k 较小时 O(k); 要求 x < p (常用范围)
-    // 若 x ≥ p 需用 Lucas (见 组合数和预处理模板)。本函数供 powSum 使用。
-    ll combSmall(ll x, int k) const {
-        if (k < 0 || x < k) return 0;
-        ll num = 1, den = 1;
-        for (int i = 0; i < k; i++) {
-            num = num * ((x - i) % mod) % mod;
-            den = den * (i + 1) % mod;
-        }
-        return num * qpow(den, mod - 2) % mod;
-    }
+ll stirlingBell(int k) {
+    ll r = 0;
+    for (int j = 0; j <= k; j++) r = (r + stirlingS2[k][j]) % stirlingMod;
+    return r;
+}
 
-    // 贝尔数 B(k) = Σ_{j=0..k} S(k,j)
-    ll bell(int k) const {
-        ll r = 0;
-        for (int j = 0; j <= k; j++) r = (r + s2[k][j]) % mod;
-        return r;
+ll stirlingPowSum(ll m, ll x) {
+    if (m > stirlingN) m = stirlingN;
+    ll res = 0;
+    for (int k = 0; k <= m; k++) {
+        ll term = stirlingS2[m][k] * stirlingFac[k] % stirlingMod * stirlingCombSmall(x + 1, k + 1) % stirlingMod;
+        res = (res + term) % stirlingMod;
     }
-
-    // Σ_{i=1..x} i^m  (m ≤ n, x 任意 < mod), 用第二类斯特林:
-    //   i^m = Σ_{k=0..m} S(m,k)·k!·C(i,k), 而 Σ_{i=0..x} C(i,k) = C(x+1,k+1)
-    ll powSum(ll m, ll x) const {
-        if (m > n) m = n; // 越界保护
-        ll res = 0;
-        for (int k = 0; k <= m; k++) {
-            ll term = s2[m][k] * fac[k] % mod * combSmall(x + 1, k + 1) % mod;
-            res = (res + term) % mod;
-        }
-        return res;
-    }
-};
+    return res;
+}
 
 // ============================================================================
 // 使用示例:
-//   Stirling st(20);
-//   st.s2[10][3];          // 10 个元素分成 3 个非空集合
-//   st.s1[10][3];          // 10 个元素排成 3 个环
-//   st.bell(10);           // 贝尔数
-//   st.powSum(5, 100);     // Σ_{i=1..100} i^5 mod
+//   stirlingInit(20);
+//   stirlingS2[10][3];          // 10 个元素分成 3 个非空集合
+//   stirlingS1[10][3];          // 10 个元素排成 3 个环
+//   stirlingBell(10);           // 贝尔数
+//   stirlingPowSum(5, 100);     // Σ_{i=1..100} i^5 mod
 // ============================================================================

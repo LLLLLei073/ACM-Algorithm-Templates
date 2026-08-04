@@ -27,58 +27,52 @@ typedef long long ll;
  *   - 空间 O(n log n)，注意内存上限；
  *   - 用于"区间第 k 小/第 k 大、区间内最小若干元素"类问题。
 */
-struct ChairmanTree {
-    int n;                   // 值域大小 [1..n] (离散化后)
-    vector<int> lc, rc, sum; // 左孩子 / 右孩子 / 子树元素个数
-    vector<int> root;        // root[i] = 前 i 个元素版本的根 (root[0] = 空树)
-
-    // n: 离散化后值域大小; 节点数由 vector 自动增长
-    ChairmanTree(int n_ = 0) : n(n_) {
-        if (n) root.push_back(build(1, n));
-    }
-
-    int newNode() {
-        lc.push_back(0); rc.push_back(0); sum.push_back(0);
-        return (int)lc.size() - 1;
-    }
-
-    // 建空树 (值域 [l, r]), 返回根
-    int build(int l, int r) {
-        int id = newNode();
-        if (l == r) return id;
-        int mid = (l + r) >> 1;
-        lc[id] = build(l, mid);
-        rc[id] = build(mid + 1, r);
-        return id;
-    }
-
-    // 在版本 pre 的基础上于 pos 处 +1, 返回新版本根 (只新增一条链 O(log n))
-    int update(int pre, int l, int r, int pos) {
-        int id = newNode();
-        lc[id] = lc[pre]; rc[id] = rc[pre]; sum[id] = sum[pre] + 1;
-        if (l == r) return id;
-        int mid = (l + r) >> 1;
-        if (pos <= mid) lc[id] = update(lc[pre], l, mid, pos);
-        else            rc[id] = update(rc[pre], mid + 1, r, pos);
-        return id;
-    }
-
-    // 两棵版本树 u、v 同步下降, 求"差值树"中第 k 小 (返回离散化下标)
-    int query(int u, int v, int l, int r, int k) {
-        if (l == r) return l;
-        int mid = (l + r) >> 1;
-        int cntL = sum[lc[u]] - sum[lc[v]]; // 左值域在区间内的元素个数
-        if (k <= cntL) return query(lc[u], lc[v], l, mid, k);
-        return query(rc[u], rc[v], mid + 1, r, k - cntL);
-    }
-
-    // 便捷函数: 区间第 k 小 (离散化下标)。
-    //   u = 右端点版本计数, v = 左端点版本计数 (v 可为 0 表示空前缀)。
-    //   例: 求 0-indexed 数组 a[l..r] 的第 k 小 → kth(r + 1, l, 1, n, k)。
-    int kth(int u, int v, int l, int r, int k) {
-        return query(root[u], root[v], l, r, k);
-    }
+struct ChairmanTreeData {
+    int n = 0;
+    vector<int> lc, rc, sum;
+    vector<int> root;
 };
+
+int chairmanNewNode(ChairmanTreeData& cd) {
+    cd.lc.push_back(0); cd.rc.push_back(0); cd.sum.push_back(0);
+    return (int)cd.lc.size() - 1;
+}
+
+int chairmanBuild(ChairmanTreeData& cd, int l, int r) {
+    int id = chairmanNewNode(cd);
+    if (l == r) return id;
+    int mid = (l + r) >> 1;
+    cd.lc[id] = chairmanBuild(cd, l, mid);
+    cd.rc[id] = chairmanBuild(cd, mid + 1, r);
+    return id;
+}
+
+void chairmanInit(ChairmanTreeData& cd, int n_ = 0) {
+    cd.n = n_;
+    if (cd.n) cd.root.push_back(chairmanBuild(cd, 1, cd.n));
+}
+
+int chairmanUpdate(ChairmanTreeData& cd, int pre, int l, int r, int pos) {
+    int id = chairmanNewNode(cd);
+    cd.lc[id] = cd.lc[pre]; cd.rc[id] = cd.rc[pre]; cd.sum[id] = cd.sum[pre] + 1;
+    if (l == r) return id;
+    int mid = (l + r) >> 1;
+    if (pos <= mid) cd.lc[id] = chairmanUpdate(cd, cd.lc[pre], l, mid, pos);
+    else            cd.rc[id] = chairmanUpdate(cd, cd.rc[pre], mid + 1, r, pos);
+    return id;
+}
+
+int chairmanQuery(ChairmanTreeData& cd, int u, int v, int l, int r, int k) {
+    if (l == r) return l;
+    int mid = (l + r) >> 1;
+    int cntL = cd.sum[cd.lc[u]] - cd.sum[cd.lc[v]];
+    if (k <= cntL) return chairmanQuery(cd, cd.lc[u], cd.lc[v], l, mid, k);
+    return chairmanQuery(cd, cd.rc[u], cd.rc[v], mid + 1, r, k - cntL);
+}
+
+int chairmanKth(ChairmanTreeData& cd, int u, int v, int l, int r, int k) {
+    return chairmanQuery(cd, cd.root[u], cd.root[v], l, r, k);
+}
 
 /**
  * 使用示例 (静态区间第 K 小):
@@ -88,14 +82,15 @@ struct ChairmanTree {
  *   vector<int> b = a;
  *   sort(b.begin(), b.end());
  *   b.erase(unique(b.begin(), b.end()), b.end());
- *   ChairmanTree ct((int)b.size());
+ *   ChairmanTreeData cd;
+ *   chairmanInit(cd, (int)b.size());
  *   for (int x : a) {
- *       int pos = lower_bound(b.begin(), b.end(), x) - b.begin() + 1; // 1-indexed
- *       ct.root.push_back(ct.update(ct.root.back(), 1, (int)b.size(), pos));
+ *       int pos = lower_bound(b.begin(), b.end(), x) - b.begin() + 1;
+ *       cd.root.push_back(chairmanUpdate(cd, cd.root.back(), 1, (int)b.size(), pos));
  *   }
  *   while (q--) {
- *       int l, r, k; cin >> l >> r >> k;   // 0-indexed 闭区间
- *       int idx = ct.kth(r + 1, l, 1, (int)b.size(), k);
- *       cout << b[idx - 1] << '\n';        // 真实值
+ *       int l, r, k; cin >> l >> r >> k;
+ *       int idx = chairmanKth(cd, r + 1, l, 1, (int)b.size(), k);
+ *       cout << b[idx - 1] << '\n';
  *   }
  */

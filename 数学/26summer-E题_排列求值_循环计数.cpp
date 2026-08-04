@@ -19,7 +19,7 @@ typedef long long ll;
  * - 本质是对每对(i,j)满足某些条件的计数
  * - 通常可用树状数组/线段树在O(n log n)内求解
  *
- * 样例：n=4, P=[2,0,1,3] → 答案=4
+ * 样例：n=4, P=[2,0,1,3] -> 答案=4
  *
  * 分析公式结构：
  * f(P) = Σ_{i=0}^{n-1} Σ_{j=i+1}^{n-1} [条件]
@@ -32,33 +32,35 @@ typedef long long ll;
  *   - BIT 1-indexed、n≤2e5 时 O(n log n)。
 */
 
-struct Fenwick {
-    vector<ll> tree;
-    int n;
-    Fenwick(int _n) : n(_n) { tree.resize(n + 1); }
-    void add(int x, ll v) {
-        for (; x <= n; x += x & -x) tree[x] += v;
-    }
-    ll sum(int x) {
-        ll res = 0;
-        for (; x > 0; x -= x & -x) res += tree[x];
-        return res;
-    }
-    ll query(int l, int r) { return sum(r) - sum(l - 1); }
-};
+vector<ll> fenwickTree;
+int fenwickN;
+
+void fenwickInit(int n) {
+    fenwickN = n;
+    fenwickTree.resize(n + 1);
+    fill(fenwickTree.begin(), fenwickTree.end(), 0);
+}
+
+void fenwickAdd(int x, ll v) {
+    for (; x <= fenwickN; x += x & -x) fenwickTree[x] += v;
+}
+
+ll fenwickSum(int x) {
+    ll res = 0;
+    for (; x > 0; x -= x & -x) res += fenwickTree[x];
+    return res;
+}
+
+ll fenwickQuery(int l, int r) { return fenwickSum(r) - fenwickSum(l - 1); }
 
 ll permutationValue(const vector<int>& P) {
     int n = P.size();
-    // 逆序对计数作为基础
-    Fenwick bit(n);
+    fenwickInit(n);
     ll inversions = 0;
     for (int i = 0; i < n; i++) {
-        // P[i] 贡献的逆序对 = 已经出现的比P[i]大的数的个数
-        inversions += bit.query(P[i] + 1, n);
-        bit.add(P[i] + 1, 1); // +1因为BIT是1-indexed
+        inversions += fenwickQuery(P[i] + 1, n);
+        fenwickAdd(P[i] + 1, 1);
     }
-    // 根据具体公式进一步处理
-    // 这里展示逆序对的基础模板
     return inversions;
 }
 

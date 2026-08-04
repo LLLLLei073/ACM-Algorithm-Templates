@@ -31,161 +31,146 @@ typedef long long ll;
  *   - endpos 集合思想：parent 树按 len 降序累计 cnt 得每个状态出现次数。
 */
 
-// ============ 后缀自动机 ============
-struct SuffixAutomaton {
-    vector<array<int, 26>> next; // 转移边, -1 表示不存在
-    vector<int> len, link;       // len[i]: 状态 i 代表的最长子串长度
-                                 // link[i]: parent 树 (后缀链接)
-    vector<int> cnt;             // endpos 集合大小, extend 结束后可还原
-    int last;                    // 最近插入的完整状态
+// ============ 后缀自动机 (自由函数版) ============
+vector<array<int, 26>> samNext;
+vector<int> samLen, samLink, samCnt;
+int samLast;
 
-    SuffixAutomaton() {
-        // 初始状态 0 (空串)
-        next.push_back(array<int, 26>());
-        next[0].fill(-1);
-        len.push_back(0);
-        link.push_back(-1);
-        cnt.push_back(0);
-        last = 0;
+void samInit() {
+    samNext.clear(); samLen.clear(); samLink.clear(); samCnt.clear();
+    samNext.push_back(array<int, 26>());
+    samNext[0].fill(-1);
+    samLen.push_back(0);
+    samLink.push_back(-1);
+    samCnt.push_back(0);
+    samLast = 0;
+}
+
+void samExtend(int c) {
+    int cur = samNext.size();
+    samNext.push_back(array<int, 26>());
+    samNext[cur].fill(-1);
+    samLen.push_back(samLen[samLast] + 1);
+    samLink.push_back(0);
+    samCnt.push_back(1);
+
+    int p = samLast;
+    while (p != -1 && samNext[p][c] == -1) {
+        samNext[p][c] = cur;
+        p = samLink[p];
     }
-
-    // 插入一个字符, c 为字符偏移 (如 'a' -> 0)
-    void extend(int c) {
-        int cur = next.size();
-        next.push_back(array<int, 26>());
-        next[cur].fill(-1);
-        len.push_back(len[last] + 1);
-        link.push_back(0);
-        cnt.push_back(1); // 完整状态初始贡献 1 个出现位置
-
-        int p = last;
-        while (p != -1 && next[p][c] == -1) {
-            next[p][c] = cur;
-            p = link[p];
-        }
-        if (p == -1) {
-            link[cur] = 0;
+    if (p == -1) {
+        samLink[cur] = 0;
+    } else {
+        int q = samNext[p][c];
+        if (samLen[p] + 1 == samLen[q]) {
+            samLink[cur] = q;
         } else {
-            int q = next[p][c];
-            if (len[p] + 1 == len[q]) {
-                link[cur] = q;
-            } else {
-                int clone = next.size();
-                next.push_back(next[q]);
-                len.push_back(len[p] + 1);
-                link.push_back(link[q]);
-                cnt.push_back(0); // 克隆状态不贡献新位置
-                while (p != -1 && next[p][c] == q) {
-                    next[p][c] = clone;
-                    p = link[p];
-                }
-                link[q] = link[cur] = clone;
+            int clone = samNext.size();
+            samNext.push_back(samNext[q]);
+            samLen.push_back(samLen[p] + 1);
+            samLink.push_back(samLink[q]);
+            samCnt.push_back(0);
+            while (p != -1 && samNext[p][c] == q) {
+                samNext[p][c] = clone;
+                p = samLink[p];
             }
+            samLink[q] = samLink[cur] = clone;
         }
-        last = cur;
     }
+    samLast = cur;
+}
 
-    // 按原串顺序插入完整字符串
-    void build(const string& s) {
-        for (char ch : s) extend(ch - 'a');
-    }
+void samBuild(const string& s) {
+    for (char ch : s) samExtend(ch - 'a');
+}
 
-    // 本质不同子串个数
-    long long countDistinctSubstrings() {
-        long long ans = 0;
-        for (int i = 1; i < (int)len.size(); i++)
-            ans += len[i] - len[link[i]];
-        return ans;
-    }
+long long samCountDistinctSubstrings() {
+    long long ans = 0;
+    for (int i = 1; i < (int)samLen.size(); i++)
+        ans += samLen[i] - samLen[samLink[i]];
+    return ans;
+}
 
-    // 还原 endpos 集合大小:
-    // 结束后 cnt[i] = 状态 i 代表的子串在原串中的出现次数
-    void buildEndposCount() {
-        int sz = len.size();
-        vector<int> order(sz);
-        iota(order.begin(), order.end(), 0);
-        // 按 len 降序排列, 等价于 parent 树自底向上
-        sort(order.begin(), order.end(),
-             [&](int a, int b) { return len[a] > len[b]; });
-        for (int v : order)
-            if (link[v] != -1) cnt[link[v]] += cnt[v];
-    }
+void samBuildEndposCount() {
+    int sz = samLen.size();
+    vector<int> order(sz);
+    iota(order.begin(), order.end(), 0);
+    sort(order.begin(), order.end(),
+         [&](int a, int b) { return samLen[a] > samLen[b]; });
+    for (int v : order)
+        if (samLink[v] != -1) samCnt[samLink[v]] += samCnt[v];
+}
 
-    // 模式串 T 与原串 S 的最长公共子串长度
-    int longestCommonSubstring(const string& t) {
-        int v = 0, l = 0, best = 0;
-        for (char ch : t) {
-            int c = ch - 'a';
-            while (v != -1 && next[v][c] == -1) {
-                v = link[v];
-                if (v != -1) l = len[v];
-            }
-            if (v == -1) { v = 0; l = 0; continue; }
-            v = next[v][c];
-            l++;
-            if (l > best) best = l;
+int samLongestCommonSubstring(const string& t) {
+    int v = 0, l = 0, best = 0;
+    for (char ch : t) {
+        int c = ch - 'a';
+        while (v != -1 && samNext[v][c] == -1) {
+            v = samLink[v];
+            if (v != -1) l = samLen[v];
         }
-        return best;
+        if (v == -1) { v = 0; l = 0; continue; }
+        v = samNext[v][c];
+        l++;
+        if (l > best) best = l;
     }
+    return best;
+}
 
-    // 判断 T 是否是 S 的子串
-    bool contains(const string& t) {
-        return longestCommonSubstring(t) == (int)t.size();
-    }
-};
+bool samContains(const string& t) {
+    return samLongestCommonSubstring(t) == (int)t.size();
+}
 
-// ============ 线段树: 区间最大子段和 (附属工具) ============
+// ============ 线段树: 区间最大子段和 (附属工具, 自由函数版) ============
 struct SegNode {
-    ll sum;     // 区间和
-    ll maxPref; // 最大前缀和 (可为空)
-    ll maxSuff; // 最大后缀和 (可为空)
-    ll maxSub;  // 最大子段和 (可为空)
+    ll sum;
+    ll maxPref;
+    ll maxSuff;
+    ll maxSub;
 };
 
-struct SegmentTree {
-    vector<SegNode> tree;
-    int n;
+SegNode segMerge(const SegNode& L, const SegNode& R) {
+    SegNode res;
+    res.sum = L.sum + R.sum;
+    res.maxPref = max(L.maxPref, L.sum + R.maxPref);
+    res.maxSuff = max(R.maxSuff, R.sum + L.maxSuff);
+    res.maxSub = max({L.maxSub, R.maxSub, L.maxSuff + R.maxPref});
+    return res;
+}
 
-    SegmentTree() {}
-    SegmentTree(const vector<ll>& a) {
-        n = a.size();
-        tree.resize(4 * max(1, n));
-        if (n > 0) build(1, 0, n - 1, a);
-    }
+vector<SegNode> segTree;
+int segN;
 
-    SegNode merge(const SegNode& L, const SegNode& R) {
-        SegNode res;
-        res.sum = L.sum + R.sum;
-        res.maxPref = max(L.maxPref, L.sum + R.maxPref);
-        res.maxSuff = max(R.maxSuff, R.sum + L.maxSuff);
-        res.maxSub = max({L.maxSub, R.maxSub, L.maxSuff + R.maxPref});
-        return res;
+void segBuild(int rt, int l, int r, const vector<ll>& a) {
+    if (l == r) {
+        segTree[rt] = {a[l], max(0LL, a[l]), max(0LL, a[l]), max(0LL, a[l])};
+        return;
     }
+    int mid = (l + r) / 2;
+    segBuild(rt * 2, l, mid, a);
+    segBuild(rt * 2 + 1, mid + 1, r, a);
+    segTree[rt] = segMerge(segTree[rt * 2], segTree[rt * 2 + 1]);
+}
 
-    void build(int rt, int l, int r, const vector<ll>& a) {
-        if (l == r) {
-            tree[rt] = {a[l], max(0LL, a[l]), max(0LL, a[l]), max(0LL, a[l])};
-            return;
-        }
-        int mid = (l + r) / 2;
-        build(rt * 2, l, mid, a);
-        build(rt * 2 + 1, mid + 1, r, a);
-        tree[rt] = merge(tree[rt * 2], tree[rt * 2 + 1]);
-    }
+void segInit(const vector<ll>& a) {
+    segN = a.size();
+    segTree.resize(4 * max(1, segN));
+    if (segN > 0) segBuild(1, 0, segN - 1, a);
+}
 
-    SegNode query(int L, int R, int rt, int l, int r) {
-        if (L <= l && r <= R) return tree[rt];
-        int mid = (l + r) / 2;
-        if (R <= mid) return query(L, R, rt * 2, l, mid);
-        if (L > mid) return query(L, R, rt * 2 + 1, mid + 1, r);
-        return merge(query(L, R, rt * 2, l, mid),
-                     query(L, R, rt * 2 + 1, mid + 1, r));
-    }
+SegNode segQuery(int L, int R, int rt, int l, int r) {
+    if (L <= l && r <= R) return segTree[rt];
+    int mid = (l + r) / 2;
+    if (R <= mid) return segQuery(L, R, rt * 2, l, mid);
+    if (L > mid) return segQuery(L, R, rt * 2 + 1, mid + 1, r);
+    return segMerge(segQuery(L, R, rt * 2, l, mid),
+                    segQuery(L, R, rt * 2 + 1, mid + 1, r));
+}
 
-    SegNode query(int L, int R) {
-        return query(L, R, 1, 0, n - 1);
-    }
-};
+SegNode segQuery(int L, int R) {
+    return segQuery(L, R, 1, 0, segN - 1);
+}
 
 /**
  * =========================================================
@@ -230,10 +215,10 @@ struct SegmentTree {
  * - 可以在线段树上做批量查询
  *
  * 代码结构说明：
- * - SuffixAutomaton 使用上方模板中的实现（已重写修正 bug：
+ * - SAM 使用上方自由函数版实现（已重写修正 bug：
  *   原题解 st 用 vector<SAMNode> 且同时 resize(2n) 又 push_back 导致重复分配，
  *   SAMNode 内含 next[26] 数组在 push_back 时整块拷贝克隆节点；
  *   现改为 vector<array<int,26>> 转移 + 独立 len/link/cnt 向量。）
- * - SegmentTree (最大子段和) 使用上方模板中的实现。
+ * - SegmentTree (最大子段和) 使用上方自由函数版实现。
  * =========================================================
  */

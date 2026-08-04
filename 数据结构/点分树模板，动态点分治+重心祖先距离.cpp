@@ -20,44 +20,58 @@ using namespace std;
  * 复杂度：建树 O(n log n)。
  */
 
-struct CentroidDecomp {
+struct CentroidDecompData {
     int n;
     vector<vector<int>> adj;
     vector<int> sz, dead, cdParent;
     vector<vector<int>> anc, ancDist, branch;
-
-    CentroidDecomp(int _n) : n(_n), adj(_n + 1), sz(_n + 1), dead(_n + 1, 0),
-        cdParent(_n + 1, 0), anc(_n + 1), ancDist(_n + 1), branch(_n + 1) {}
-
-    void addEdge(int u, int v) { adj[u].push_back(v); adj[v].push_back(u); }
-
-    void dfsSize(int u, int p) {
-        sz[u] = 1;
-        for (int v : adj[u]) if (v != p && !dead[v]) { dfsSize(v, u); sz[u] += sz[v]; }
-    }
-    int findCentroid(int u, int p, int total) {
-        for (int v : adj[u])
-            if (v != p && !dead[v] && sz[v] * 2 > total)
-                return findCentroid(v, u, total);
-        return u;
-    }
-    // 把子树挂到重心 c 下：记录 (c, dist, 分支id=br)
-    void collect(int u, int p, int c, int d, int br) {
-        anc[u].push_back(c); ancDist[u].push_back(d); branch[u].push_back(br);
-        for (int v : adj[u]) if (v != p && !dead[v]) collect(v, u, c, d + 1, br);
-    }
-    int decompose(int u) {
-        dfsSize(u, -1);
-        int c = findCentroid(u, -1, sz[u]);
-        dead[c] = 1;
-        anc[c].push_back(c); ancDist[c].push_back(0); branch[c].push_back(-1);
-        for (int v : adj[c]) if (!dead[v]) collect(v, c, c, 1, v);
-        for (int v : adj[c]) if (!dead[v]) cdParent[decompose(v)] = c;
-        return c;
-    }
-    int build(int root = 1) {
-        int r = decompose(root);
-        cdParent[r] = 0;
-        return r;
-    }
 };
+
+void cdInit(CentroidDecompData& cd, int _n) {
+    cd.n = _n;
+    cd.adj.assign(_n + 1, {});
+    cd.sz.assign(_n + 1, 0);
+    cd.dead.assign(_n + 1, 0);
+    cd.cdParent.assign(_n + 1, 0);
+    cd.anc.assign(_n + 1, {});
+    cd.ancDist.assign(_n + 1, {});
+    cd.branch.assign(_n + 1, {});
+}
+
+void cdAddEdge(CentroidDecompData& cd, int u, int v) {
+    cd.adj[u].push_back(v);
+    cd.adj[v].push_back(u);
+}
+
+void cdDfsSize(CentroidDecompData& cd, int u, int p) {
+    cd.sz[u] = 1;
+    for (int v : cd.adj[u]) if (v != p && !cd.dead[v]) { cdDfsSize(cd, v, u); cd.sz[u] += cd.sz[v]; }
+}
+
+int cdFindCentroid(CentroidDecompData& cd, int u, int p, int total) {
+    for (int v : cd.adj[u])
+        if (v != p && !cd.dead[v] && cd.sz[v] * 2 > total)
+            return cdFindCentroid(cd, v, u, total);
+    return u;
+}
+
+void cdCollect(CentroidDecompData& cd, int u, int p, int c, int d, int br) {
+    cd.anc[u].push_back(c); cd.ancDist[u].push_back(d); cd.branch[u].push_back(br);
+    for (int v : cd.adj[u]) if (v != p && !cd.dead[v]) cdCollect(cd, v, u, c, d + 1, br);
+}
+
+int cdDecompose(CentroidDecompData& cd, int u) {
+    cdDfsSize(cd, u, -1);
+    int c = cdFindCentroid(cd, u, -1, cd.sz[u]);
+    cd.dead[c] = 1;
+    cd.anc[c].push_back(c); cd.ancDist[c].push_back(0); cd.branch[c].push_back(-1);
+    for (int v : cd.adj[c]) if (!cd.dead[v]) cdCollect(cd, v, c, c, 1, v);
+    for (int v : cd.adj[c]) if (!cd.dead[v]) cd.cdParent[cdDecompose(cd, v)] = c;
+    return c;
+}
+
+int cdBuild(CentroidDecompData& cd, int root = 1) {
+    int r = cdDecompose(cd, root);
+    cd.cdParent[r] = 0;
+    return r;
+}

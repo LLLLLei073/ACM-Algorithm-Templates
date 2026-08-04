@@ -25,75 +25,69 @@ typedef long long ll;
  *   - 每个集合需维护一个堆根，合并/弹顶 O(log n)；
  *   - fa 用于找堆顶（带路径压缩时注意合并前先清空）。
 */
-struct LeftistHeap {
-    struct Node {
-        int val, lc, rc, dist;
-    };
-    vector<Node> t;  // t[0] 为空节点占位 (dist 0)
-    vector<int> fa;  // fa[x] = x 所在堆的堆顶 (带路径压缩)
-
-    LeftistHeap() {
-        t.push_back({0, 0, 0, 0});
-        fa.push_back(0);
-    }
-
-    int newNode(int val) {
-        t.push_back({val, 0, 0, 0});
-        fa.push_back((int)t.size() - 1);
-        return (int)t.size() - 1;
-    }
-
-    // 找到 x 所在堆的堆顶 (路径压缩)
-    int find(int x) {
-        return fa[x] == x ? x : fa[x] = find(fa[x]);
-    }
-
-    // 合并两个堆 (参数需为各自堆顶), 返回合并后堆顶 —— 大根堆
-    int merge(int a, int b) {
-        if (!a || !b) return a + b;
-        if (t[a].val < t[b].val) swap(a, b);   // 大根堆: 较大值作堆顶
-        t[a].rc = merge(t[a].rc, b);           // 递归合并右子树
-        if (t[t[a].lc].dist < t[t[a].rc].dist) swap(t[a].lc, t[a].rc); // 保持左偏
-        t[a].dist = t[t[a].rc].dist + 1;
-        fa[a] = a;                             // 更新堆顶与孩子的 fa
-        if (t[a].lc) fa[t[a].lc] = a;
-        if (t[a].rc) fa[t[a].rc] = a;
-        return a;
-    }
-
-    // 合并 x、y 所在堆 (自动 find), 返回新堆顶
-    int unite(int x, int y) {
-        x = find(x); y = find(y);
-        if (x == y) return x;
-        return merge(x, y);
-    }
-
-    // 插入: 新节点独立成堆后合并, root 更新为堆顶
-    int push(int& root, int val) {
-        return root = merge(root, newNode(val));
-    }
-
-    // 取 x 所在堆的堆顶值
-    int top(int x) {
-        return t[find(x)].val;
-    }
-
-    // 弹出堆顶, root 变为新堆顶 (空堆为 0); 被删节点不可再使用
-    int pop(int& root) {
-        int old = root;
-        root = merge(t[old].lc, t[old].rc);
-        fa[old] = root;
-        return root;
-    }
+struct LeftistNode {
+    int val, lc, rc, dist;
 };
+
+void leftistInit(vector<LeftistNode>& t, vector<int>& fa) {
+    t.clear();
+    fa.clear();
+    t.push_back({0, 0, 0, 0});
+    fa.push_back(0);
+}
+
+int leftistNewNode(vector<LeftistNode>& t, vector<int>& fa, int val) {
+    t.push_back({val, 0, 0, 0});
+    fa.push_back((int)t.size() - 1);
+    return (int)t.size() - 1;
+}
+
+int leftistFind(vector<int>& fa, int x) {
+    return fa[x] == x ? x : fa[x] = leftistFind(fa, fa[x]);
+}
+
+int leftistMerge(vector<LeftistNode>& t, vector<int>& fa, int a, int b) {
+    if (!a || !b) return a + b;
+    if (t[a].val < t[b].val) swap(a, b);
+    t[a].rc = leftistMerge(t, fa, t[a].rc, b);
+    if (t[t[a].lc].dist < t[t[a].rc].dist) swap(t[a].lc, t[a].rc);
+    t[a].dist = t[t[a].rc].dist + 1;
+    fa[a] = a;
+    if (t[a].lc) fa[t[a].lc] = a;
+    if (t[a].rc) fa[t[a].rc] = a;
+    return a;
+}
+
+int leftistUnite(vector<LeftistNode>& t, vector<int>& fa, int x, int y) {
+    x = leftistFind(fa, x); y = leftistFind(fa, y);
+    if (x == y) return x;
+    return leftistMerge(t, fa, x, y);
+}
+
+int leftistPush(vector<LeftistNode>& t, vector<int>& fa, int& root, int val) {
+    return root = leftistMerge(t, fa, root, leftistNewNode(t, fa, val));
+}
+
+int leftistTop(vector<LeftistNode>& t, vector<int>& fa, int x) {
+    return t[leftistFind(fa, x)].val;
+}
+
+int leftistPop(vector<LeftistNode>& t, vector<int>& fa, int& root) {
+    int old = root;
+    root = leftistMerge(t, fa, t[old].lc, t[old].rc);
+    fa[old] = root;
+    return root;
+}
 
 /**
  * 使用示例:
- *   LeftistHeap h;
+ *   vector<LeftistNode> t;
+ *   vector<int> fa;
+ *   leftistInit(t, fa);
  *   int root = 0;
- *   for (int x : arr) root = h.push(root, x);
- *   int mx = h.top(root);
- *   h.pop(root);
- *   // 合并两个堆: root = h.unite(rootA, rootB);
+ *   for (int x : arr) leftistPush(t, fa, root, x);
+ *   int mx = leftistTop(t, fa, root);
+ *   leftistPop(t, fa, root);
+ *   // 合并两个堆: root = leftistUnite(t, fa, rootA, rootB);
  *   // 取最小: 把 merge 中比较符改成 t[a].val > t[b].val 即为小根堆。
  */

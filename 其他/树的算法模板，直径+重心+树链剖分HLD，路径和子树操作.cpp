@@ -80,76 +80,85 @@ int treeCentroid(const vector<vector<int>>& adj) {
 // 3. 树链剖分 (Heavy-Light Decomposition)
 // 用于路径操作、子树操作
 // ==============================
-struct HLD {
+// 纯数据聚合: HLD 状态 (无方法)
+struct HLDState {
     int n, timer = 0;
     vector<vector<int>> adj;
     vector<int> fa, dep, sz, son;   // 树基础信息
     vector<int> top, dfn, rnk;       // 剖分信息
-
-    HLD(int _n) : n(_n), adj(n + 1),
-        fa(n + 1), dep(n + 1), sz(n + 1), son(n + 1, 0),
-        top(n + 1), dfn(n + 1), rnk(n + 1) {}
-
-    void addEdge(int u, int v) {
-        adj[u].push_back(v);
-        adj[v].push_back(u);
-    }
-
-    // 第一遍DFS: 求fa, dep, sz, son(重儿子)
-    void dfs1(int u, int f) {
-        fa[u] = f; dep[u] = dep[f] + 1;
-        sz[u] = 1;
-        for (int v : adj[u]) {
-            if (v == f) continue;
-            dfs1(v, u);
-            sz[u] += sz[v];
-            if (sz[v] > sz[son[u]]) son[u] = v;
-        }
-    }
-
-    // 第二遍DFS: 求top, dfn(DFS序), rnk(DFS序对应节点)
-    void dfs2(int u, int tp) {
-        top[u] = tp;
-        dfn[u] = ++timer;
-        rnk[timer] = u;
-        if (son[u]) dfs2(son[u], tp); // 先走重儿子保证重链 DFS 序连续
-        for (int v : adj[u]) {
-            if (v == fa[u] || v == son[u]) continue;
-            dfs2(v, v);
-        }
-    }
-
-    void build(int root = 1) {
-        dfs1(root, 0);
-        dfs2(root, root);
-    }
-
-    // 路径 u-v 上的操作: 对路径上所有节点做 op
-    // op 作用于 dfn 序区间 [l, r] (保证 l <= r)
-    void pathProcess(int u, int v, function<void(int, int)> op) {
-        while (top[u] != top[v]) {
-            if (dep[top[u]] < dep[top[v]]) swap(u, v);
-            op(dfn[top[u]], dfn[u]); // 当前链
-            u = fa[top[u]];
-        }
-        if (dep[u] > dep[v]) swap(u, v);
-        op(dfn[u], dfn[v]);
-    }
-
-    // 子树 u 上的操作 (子树在 dfn 序上是连续的)
-    void subtreeProcess(int u, function<void(int, int)> op) {
-        op(dfn[u], dfn[u] + sz[u] - 1);
-    }
-
-    // LCA (使用重链剖分)
-    int lca(int u, int v) {
-        while (top[u] != top[v]) {
-            if (dep[top[u]] < dep[top[v]]) swap(u, v);
-            u = fa[top[u]];
-        }
-        return dep[u] < dep[v] ? u : v;
-    }
 };
+
+void hldInit(HLDState& h, int n) {
+    h.n = n; h.timer = 0;
+    h.adj.assign(n + 1, {});
+    h.fa.assign(n + 1, 0);
+    h.dep.assign(n + 1, 0);
+    h.sz.assign(n + 1, 0);
+    h.son.assign(n + 1, 0);
+    h.top.assign(n + 1, 0);
+    h.dfn.assign(n + 1, 0);
+    h.rnk.assign(n + 1, 0);
+}
+
+void hldAddEdge(HLDState& h, int u, int v) {
+    h.adj[u].push_back(v);
+    h.adj[v].push_back(u);
+}
+
+// 第一遍DFS: 求fa, dep, sz, son(重儿子)
+void hldDfs1(HLDState& h, int u, int f) {
+    h.fa[u] = f; h.dep[u] = h.dep[f] + 1;
+    h.sz[u] = 1;
+    for (int v : h.adj[u]) {
+        if (v == f) continue;
+        hldDfs1(h, v, u);
+        h.sz[u] += h.sz[v];
+        if (h.sz[v] > h.sz[h.son[u]]) h.son[u] = v;
+    }
+}
+
+// 第二遍DFS: 求top, dfn(DFS序), rnk(DFS序对应节点)
+void hldDfs2(HLDState& h, int u, int tp) {
+    h.top[u] = tp;
+    h.dfn[u] = ++h.timer;
+    h.rnk[h.timer] = u;
+    if (h.son[u]) hldDfs2(h, h.son[u], tp); // 先走重儿子保证重链 DFS 序连续
+    for (int v : h.adj[u]) {
+        if (v == h.fa[u] || v == h.son[u]) continue;
+        hldDfs2(h, v, v);
+    }
+}
+
+void hldBuild(HLDState& h, int root = 1) {
+    hldDfs1(h, root, 0);
+    hldDfs2(h, root, root);
+}
+
+// 路径 u-v 上的操作: 对路径上所有节点做 op
+// op 作用于 dfn 序区间 [l, r] (保证 l <= r)
+void hldPathProcess(HLDState& h, int u, int v, function<void(int, int)> op) {
+    while (h.top[u] != h.top[v]) {
+        if (h.dep[h.top[u]] < h.dep[h.top[v]]) swap(u, v);
+        op(h.dfn[h.top[u]], h.dfn[u]); // 当前链
+        u = h.fa[h.top[u]];
+    }
+    if (h.dep[u] > h.dep[v]) swap(u, v);
+    op(h.dfn[u], h.dfn[v]);
+}
+
+// 子树 u 上的操作 (子树在 dfn 序上是连续的)
+void hldSubtreeProcess(HLDState& h, int u, function<void(int, int)> op) {
+    op(h.dfn[u], h.dfn[u] + h.sz[u] - 1);
+}
+
+// LCA (使用重链剖分)
+int hldLca(HLDState& h, int u, int v) {
+    while (h.top[u] != h.top[v]) {
+        if (h.dep[h.top[u]] < h.dep[h.top[v]]) swap(u, v);
+        u = h.fa[h.top[u]];
+    }
+    return h.dep[u] < h.dep[v] ? u : v;
+}
 
 /**
  * 重链剖分配上线段树后可实现:

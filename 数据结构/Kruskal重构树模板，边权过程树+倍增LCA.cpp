@@ -14,10 +14,10 @@ typedef long long ll;
  *
  * 关键性质 (原图为连通图时):
  *   - "从 u 到 v 路径上最小可能的最大边权" (瓶颈) = 重构树上 LCA(u, v) 的点权
- *     → maxEdgeOnPath(u, v) = val[lca(u, v)]
+ *     -> maxEdgeOnPath(u, v) = val[lca(u, v)]
  *   - "只走边权 ≤ w 的边, u 能到达的点集" = 重构树中 u 沿祖先跳,
  *     满足 val[祖先] ≤ w 的最高祖先的整棵子树
- *     → findRootByWeight(u, w) 返回该祖先, 其子树即可达点集
+ *     -> findRootByWeight(u, w) 返回该祖先, 其子树即可达点集
  *   - 两点 "是否只用 ≤ w 的边可达" ⇔ LCA(u, v) 点权 ≤ w
  *
  * 同算法多用途:
@@ -34,100 +34,95 @@ typedef long long ll;
  *   - 原图连通时，"路径上最大最小边权" = 重构树上两点 LCA 的点权；
  *   - 原图不连通时为森林，需分别处理（或加虚拟根）。
 */
-struct KruskalTree {
-    int n;                          // 原图点数
-    vector<array<int,3>> edges;     // 边集 {w, u, v} (w 为边权)
-    vector<vector<int>> tree;       // 重构树邻接表 (1-indexed, 含虚点)
-    vector<int> val;                // 点权: 原叶子为 0, 虚点为边权
-    vector<int> parent;             // 重构树父亲
-    int tot;                        // 当前节点总数 (虚点从 n+1 开始)
-    int root;                       // 重构树根 (连通图下 = 最后建立的虚点)
 
-    static constexpr int LOG = 20;  // 2^20 覆盖 5e5 量级; 更大 N 时调大
-    vector<array<int, LOG>> up;     // up[x][k]: x 的 2^k 级祖先
+struct KruskalTreeData {
+    int n = 0;
+    vector<array<int,3>> edges;
+    vector<vector<int>> tree;
+    vector<int> val;
+    vector<int> parent;
+    int tot = 0;
+    int root = 0;
+    static constexpr int LOG = 20;
+    vector<array<int, LOG>> up;
     vector<int> depth;
-    vector<int> dsu;                // 建树用的并查集
-
-    int findDsu(int x) {
-        return dsu[x] == x ? x : dsu[x] = findDsu(dsu[x]);
-    }
-
-    // 建树: n 个原图点 + 边集 e
-    void build(int n_, const vector<array<int,3>>& e) {
-        n = n_;
-        edges = e;
-        sort(edges.begin(), edges.end());        // 按边权升序 → 大根重构树
-
-        int maxNode = 2 * n + 5;                 // 重构树节点数 ≤ 2n-1
-        tree.assign(maxNode, {});
-        val.assign(maxNode, 0);
-        parent.assign(maxNode, 0);
-        dsu.resize(maxNode);
-        iota(dsu.begin(), dsu.end(), 0);
-        up.assign(maxNode, {});
-        depth.assign(maxNode, 0);
-
-        tot = n;
-        for (auto& [w, u, v] : edges) {
-            u = findDsu(u); v = findDsu(v);
-            if (u == v) continue;
-            ++tot;
-            val[tot] = w;                        // 虚点点权 = 当前边权
-            tree[tot].push_back(u);
-            tree[tot].push_back(v);
-            parent[u] = parent[v] = tot;         // u、v 成为 tot 的孩子
-            dsu[u] = dsu[v] = dsu[tot] = tot;    // 连通块代表点更新为虚点
-        }
-        root = tot;
-
-        // 倍增: 父节点标号恒大于子节点, 从大到小递推 depth
-        for (int x = tot; x >= 1; x--) {
-            up[x][0] = parent[x];
-            depth[x] = parent[x] ? depth[parent[x]] + 1 : 0;
-        }
-        for (int k = 1; k < LOG; k++)
-            for (int x = 1; x <= tot; x++)
-                up[x][k] = up[up[x][k - 1]][k - 1];
-    }
-
-    // 重构树上 LCA (倍增)
-    int lca(int u, int v) {
-        if (depth[u] < depth[v]) swap(u, v);
-        int d = depth[u] - depth[v];
-        for (int k = 0; k < LOG; k++)
-            if (d >> k & 1) u = up[u][k];
-        if (u == v) return u;
-        for (int k = LOG - 1; k >= 0; k--)
-            if (up[u][k] != up[v][k]) {
-                u = up[u][k];
-                v = up[v][k];
-            }
-        return up[u][0];
-    }
-
-    // u→v 路径上最小可能的最大边权 (瓶颈)
-    int maxEdgeOnPath(int u, int v) {
-        return val[lca(u, v)];
-    }
-
-    // 只走边权 ≤ w 的边, u 能到达的"最高祖先" (该祖先的子树即可达点集)
-    int findRootByWeight(int u, int w) {
-        for (int k = LOG - 1; k >= 0; k--) {
-            int a = up[u][k];
-            if (a && val[a] <= w) u = a;
-        }
-        return u;
-    }
+    vector<int> dsu;
 };
+
+int kruskalFindDsu(KruskalTreeData& kd, int x) {
+    return kd.dsu[x] == x ? x : kd.dsu[x] = kruskalFindDsu(kd, kd.dsu[x]);
+}
+
+void kruskalBuild(KruskalTreeData& kd, int n_, const vector<array<int,3>>& e) {
+    kd.n = n_;
+    kd.edges = e;
+    sort(kd.edges.begin(), kd.edges.end());
+
+    int maxNode = 2 * kd.n + 5;
+    kd.tree.assign(maxNode, {});
+    kd.val.assign(maxNode, 0);
+    kd.parent.assign(maxNode, 0);
+    kd.dsu.resize(maxNode);
+    iota(kd.dsu.begin(), kd.dsu.end(), 0);
+    kd.up.assign(maxNode, {});
+    kd.depth.assign(maxNode, 0);
+
+    kd.tot = kd.n;
+    for (auto& [w, u, v] : kd.edges) {
+        u = kruskalFindDsu(kd, u); v = kruskalFindDsu(kd, v);
+        if (u == v) continue;
+        ++kd.tot;
+        kd.val[kd.tot] = w;
+        kd.tree[kd.tot].push_back(u);
+        kd.tree[kd.tot].push_back(v);
+        kd.parent[u] = kd.parent[v] = kd.tot;
+        kd.dsu[u] = kd.dsu[v] = kd.dsu[kd.tot] = kd.tot;
+    }
+    kd.root = kd.tot;
+
+    for (int x = kd.tot; x >= 1; x--) {
+        kd.up[x][0] = kd.parent[x];
+        kd.depth[x] = kd.parent[x] ? kd.depth[kd.parent[x]] + 1 : 0;
+    }
+    for (int k = 1; k < KruskalTreeData::LOG; k++)
+        for (int x = 1; x <= kd.tot; x++)
+            kd.up[x][k] = kd.up[kd.up[x][k - 1]][k - 1];
+}
+
+int kruskalLca(KruskalTreeData& kd, int u, int v) {
+    if (kd.depth[u] < kd.depth[v]) swap(u, v);
+    int d = kd.depth[u] - kd.depth[v];
+    for (int k = 0; k < KruskalTreeData::LOG; k++)
+        if (d >> k & 1) u = kd.up[u][k];
+    if (u == v) return u;
+    for (int k = KruskalTreeData::LOG - 1; k >= 0; k--)
+        if (kd.up[u][k] != kd.up[v][k]) {
+            u = kd.up[u][k];
+            v = kd.up[v][k];
+        }
+    return kd.up[u][0];
+}
+
+int kruskalMaxEdgeOnPath(KruskalTreeData& kd, int u, int v) {
+    return kd.val[kruskalLca(kd, u, v)];
+}
+
+int kruskalFindRootByWeight(KruskalTreeData& kd, int u, int w) {
+    for (int k = KruskalTreeData::LOG - 1; k >= 0; k--) {
+        int a = kd.up[u][k];
+        if (a && kd.val[a] <= w) u = a;
+    }
+    return u;
+}
 
 /**
  * 使用示例:
  *   int n, m; cin >> n >> m;
  *   vector<array<int,3>> edges(m);
  *   for (auto& [w, u, v] : edges) cin >> u >> v >> w;
- *   KruskalTree kt;
- *   kt.build(n, edges);
- *   cout << kt.maxEdgeOnPath(1, n) << '\n';          // 最小瓶颈
- *   int g = kt.findRootByWeight(1, w);               // 阈值 ≤ w 可达代表点
- *   // 可达点集 = g 的子树 (遍历 kt.tree[g])。
+ *   KruskalTreeData kd;
+ *   kruskalBuild(kd, n, edges);
+ *   cout << kruskalMaxEdgeOnPath(kd, 1, n) << '\n';
+ *   int g = kruskalFindRootByWeight(kd, 1, w);
+ *   // 可达点集 = g 的子树 (遍历 kd.tree[g])。
  */

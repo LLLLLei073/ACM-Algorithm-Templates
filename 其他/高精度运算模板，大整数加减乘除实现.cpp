@@ -146,86 +146,90 @@ vector<int> div(const vector<int>& a, const vector<int>& b) {
 }
 
 // =====================================================================
-// BigInt: 带符号大整数类 (封装上述运算, 支持四则/比较/取模/输入输出)
+// BigInt: 带符号大整数 (纯数据结构, 运算通过自由函数实现)
 //   内部仍用低位在前的 vector<int>, base 10; neg 标记符号。
 //   乘法为 O(nm), 除法为减法模拟(大数较慢); 超大数可用 NTT 优化乘法。
 // =====================================================================
+
+// 纯数据结构 (无方法)
 struct BigInt {
     vector<int> d;      // 低位在前, 存绝对值
     bool neg = false;   // 是否为负
-
-    BigInt() {}
-    BigInt(long long x) { *this = BigInt(to_string(x)); }
-    BigInt(const string& s) {
-        int i = 0; neg = false;
-        if (i < (int)s.size() && (s[i] == '-' || s[i] == '+')) { neg = (s[i] == '-'); i++; }
-        for (int j = s.size() - 1; j >= i; j--)
-            if (isdigit(s[j])) d.push_back(s[j] - '0');
-        trim(d);
-        if (isZero()) neg = false;
-    }
-
-    bool isZero() const { return d.size() == 1 && d[0] == 0; }
-    string toStr() const {
-        string s = neg ? "-" : "";
-        for (int i = (int)d.size() - 1; i >= 0; i--) s.push_back(d[i] + '0');
-        return s;
-    }
-
-    // 绝对值比较: <0 a<b, 0 相等, >0 a>b
-    static int absCmp(const vector<int>& a, const vector<int>& b) {
-        if (a.size() != b.size()) return a.size() < b.size() ? -1 : 1;
-        for (int i = (int)a.size() - 1; i >= 0; i--)
-            if (a[i] != b[i]) return a[i] < b[i] ? -1 : 1;
-        return 0;
-    }
-
-    bool operator<(const BigInt& o) const {
-        if (neg != o.neg) return neg;
-        int c = absCmp(d, o.d);
-        return neg ? (c > 0) : (c < 0);
-    }
-    bool operator==(const BigInt& o) const { return neg == o.neg && absCmp(d, o.d) == 0; }
-    bool operator!=(const BigInt& o) const { return !(*this == o); }
-    bool operator<=(const BigInt& o) const { return *this < o || *this == o; }
-    bool operator>(const BigInt& o)  const { return o < *this; }
-    bool operator>=(const BigInt& o) const { return !(*this < o); }
-
-    BigInt operator-() const { BigInt r = *this; if (!isZero()) r.neg = !r.neg; return r; }
-
-    BigInt operator+(const BigInt& o) const {
-        if (neg == o.neg) {
-            BigInt r; r.d = add(d, o.d); r.neg = neg;
-            if (r.isZero()) r.neg = false; return r;
-        }
-        int c = absCmp(d, o.d);
-        if (c == 0) return BigInt(0);
-        BigInt r;
-        if (c > 0) { r.d = sub(d, o.d); r.neg = neg; }
-        else       { r.d = sub(o.d, d); r.neg = o.neg; }
-        if (r.isZero()) r.neg = false;
-        return r;
-    }
-    BigInt operator-(const BigInt& o) const { return *this + (-o); }
-    BigInt operator*(const BigInt& o) const {
-        BigInt r; r.d = mul(d, o.d); r.neg = (neg != o.neg);
-        if (r.isZero()) r.neg = false; return r;
-    }
-    BigInt operator/(const BigInt& o) const {
-        BigInt r; r.d = div(d, o.d); r.neg = (neg != o.neg);
-        if (r.isZero()) r.neg = false; return r;
-    }
-    // 高精度 % 高精度 (余数符号与被除数一致, 与 C++ 语义相同)
-    BigInt operator%(const BigInt& o) const {
-        BigInt q = *this / o;
-        return *this - q * o;
-    }
-    BigInt& operator+=(const BigInt& o) { return *this = *this + o; }
-    BigInt& operator-=(const BigInt& o) { return *this = *this - o; }
-    BigInt& operator*=(const BigInt& o) { return *this = *this * o; }
-    BigInt& operator/=(const BigInt& o) { return *this = *this / o; }
-    BigInt& operator%=(const BigInt& o) { return *this = *this % o; }
-
-    friend istream& operator>>(istream& is, BigInt& x) { string s; is >> s; x = BigInt(s); return is; }
-    friend ostream& operator<<(ostream& os, const BigInt& x) { return os << x.toStr(); }
 };
+
+bool bigintIsZero(const BigInt& a) { return a.d.size() == 1 && a.d[0] == 0; }
+
+string bigintToStr(const BigInt& a) {
+    string s = a.neg ? "-" : "";
+    for (int i = (int)a.d.size() - 1; i >= 0; i--) s.push_back(a.d[i] + '0');
+    return s;
+}
+
+// 绝对值比较: <0 a<b, 0 相等, >0 a>b
+int bigintAbsCmp(const vector<int>& a, const vector<int>& b) {
+    if (a.size() != b.size()) return a.size() < b.size() ? -1 : 1;
+    for (int i = (int)a.size() - 1; i >= 0; i--)
+        if (a[i] != b[i]) return a[i] < b[i] ? -1 : 1;
+    return 0;
+}
+
+bool bigintLess(const BigInt& a, const BigInt& b) {
+    if (a.neg != b.neg) return a.neg;
+    int c = bigintAbsCmp(a.d, b.d);
+    return a.neg ? (c > 0) : (c < 0);
+}
+bool bigintEqual(const BigInt& a, const BigInt& b) { return a.neg == b.neg && bigintAbsCmp(a.d, b.d) == 0; }
+bool bigintNotEqual(const BigInt& a, const BigInt& b) { return !bigintEqual(a, b); }
+bool bigintLeq(const BigInt& a, const BigInt& b) { return bigintLess(a, b) || bigintEqual(a, b); }
+bool bigintGreater(const BigInt& a, const BigInt& b) { return bigintLess(b, a); }
+bool bigintGeq(const BigInt& a, const BigInt& b) { return !bigintLess(a, b); }
+
+BigInt bigintNeg(const BigInt& a) { BigInt r = a; if (!bigintIsZero(a)) r.neg = !r.neg; return r; }
+
+BigInt bigintFromString(const string& s) {
+    BigInt a;
+    int i = 0; a.neg = false;
+    if (i < (int)s.size() && (s[i] == '-' || s[i] == '+')) { a.neg = (s[i] == '-'); i++; }
+    for (int j = s.size() - 1; j >= i; j--)
+        if (isdigit(s[j])) a.d.push_back(s[j] - '0');
+    trim(a.d);
+    if (bigintIsZero(a)) a.neg = false;
+    return a;
+}
+
+BigInt bigintFromLL(long long x) { return bigintFromString(to_string(x)); }
+
+BigInt bigintAdd(const BigInt& a, const BigInt& b) {
+    if (a.neg == b.neg) {
+        BigInt r; r.d = add(a.d, b.d); r.neg = a.neg;
+        if (bigintIsZero(r)) r.neg = false; return r;
+    }
+    int c = bigintAbsCmp(a.d, b.d);
+    if (c == 0) return bigintFromLL(0);
+    BigInt r;
+    if (c > 0) { r.d = sub(a.d, b.d); r.neg = a.neg; }
+    else       { r.d = sub(b.d, a.d); r.neg = b.neg; }
+    if (bigintIsZero(r)) r.neg = false;
+    return r;
+}
+
+BigInt bigintSub(const BigInt& a, const BigInt& b) { return bigintAdd(a, bigintNeg(b)); }
+
+BigInt bigintMul(const BigInt& a, const BigInt& b) {
+    BigInt r; r.d = mul(a.d, b.d); r.neg = (a.neg != b.neg);
+    if (bigintIsZero(r)) r.neg = false; return r;
+}
+
+BigInt bigintDiv(const BigInt& a, const BigInt& b) {
+    BigInt r; r.d = div(a.d, b.d); r.neg = (a.neg != b.neg);
+    if (bigintIsZero(r)) r.neg = false; return r;
+}
+
+// 高精度 % 高精度 (余数符号与被除数一致, 与 C++ 语义相同)
+BigInt bigintMod(const BigInt& a, const BigInt& b) {
+    BigInt q = bigintDiv(a, b);
+    return bigintSub(a, bigintMul(q, b));
+}
+
+istream& operator>>(istream& is, BigInt& x) { string s; is >> s; x = bigintFromString(s); return is; }
+ostream& operator<<(ostream& os, const BigInt& x) { return os << bigintToStr(x); }

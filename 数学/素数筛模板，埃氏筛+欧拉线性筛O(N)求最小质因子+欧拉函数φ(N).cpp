@@ -6,7 +6,7 @@ typedef long long ll;
  * 素数筛法合集
  * 前提条件：
  *   - 内存 O(n)（n 过大注意内存）；
- *   - LinearSieve::factorize 依赖最小质因子表，要求 x≤n；
+ *   - linearSieveFactorize 依赖最小质因子表，要求 x≤n；
  *   - 试除法 factorize 为 O(√n)，适合单次大数分解。
 */
 
@@ -26,42 +26,39 @@ vector<int> sieveEratosthenes(int n) {
     return primes;
 }
 
-// 欧拉线性筛 O(n)
-// 同时求出每个数的最小质因子
-struct LinearSieve {
-    vector<int> primes;
-    vector<bool> isPrime;
-    vector<int> minPrime; // 最小质因子
+// 欧拉线性筛 O(n) -- 自由函数版
+vector<int> linearSievePrimes;
+vector<bool> linearSieveIsPrime;
+vector<int> linearSieveMinPrime;
 
-    LinearSieve(int n) {
-        isPrime.assign(n + 1, true);
-        minPrime.resize(n + 1, 0);
-        isPrime[0] = isPrime[1] = false;
-        for (int i = 2; i <= n; i++) {
-            if (isPrime[i]) {
-                primes.push_back(i);
-                minPrime[i] = i;
-            }
-            for (int p : primes) {
-                if (1LL * i * p > n) break;
-                isPrime[i * p] = false;
-                minPrime[i * p] = p;
-                if (i % p == 0) break;
-            }
+void linearSieveInit(int n) {
+    linearSieveIsPrime.assign(n + 1, true);
+    linearSieveMinPrime.resize(n + 1, 0);
+    linearSievePrimes.clear();
+    linearSieveIsPrime[0] = linearSieveIsPrime[1] = false;
+    for (int i = 2; i <= n; i++) {
+        if (linearSieveIsPrime[i]) {
+            linearSievePrimes.push_back(i);
+            linearSieveMinPrime[i] = i;
+        }
+        for (int p : linearSievePrimes) {
+            if (1LL * i * p > n) break;
+            linearSieveIsPrime[i * p] = false;
+            linearSieveMinPrime[i * p] = p;
+            if (i % p == 0) break;
         }
     }
+}
 
-    // 质因数分解 O(log n)
-    vector<pair<int, int>> factorize(int x) {
-        vector<pair<int, int>> factors;
-        while (x > 1) {
-            int p = minPrime[x], cnt = 0;
-            while (x % p == 0) { x /= p; cnt++; }
-            factors.push_back({p, cnt});
-        }
-        return factors;
+vector<pair<int, int>> linearSieveFactorize(int x) {
+    vector<pair<int, int>> factors;
+    while (x > 1) {
+        int p = linearSieveMinPrime[x], cnt = 0;
+        while (x % p == 0) { x /= p; cnt++; }
+        factors.push_back({p, cnt});
     }
-};
+    return factors;
+}
 
 /**
  * 质因数分解 (试除法)
