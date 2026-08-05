@@ -1,0 +1,112 @@
+/* Hallmark · macrostructure: Ecosystem Index · tone: technical · anchor hue: 256 (cobalt)
+ * genre: modern-minimal · theme: cobalt · nav: N13 ⌘K-pill · footer: Ft2 inline · enrichment: none
+ * pre-emit critique: P5 H4 E5 S4 R5 V4
+ */
+:root {
+  /* ---- colour ---- */
+  --color-paper:    oklch(98.5% 0.004 250);
+  --color-paper-2:  oklch(96% 0.006 250);
+  --color-rule:     oklch(88% 0.008 250);
+  --color-rule-2:   oklch(78% 0.012 252);
+  --color-ink:      oklch(24% 0.02 258);
+  --color-ink-2:    oklch(34% 0.018 257);
+  --color-muted:    oklch(52% 0.014 256);
+  --color-accent:   oklch(58% 0.20 256);
+  --color-accent-deep: oklch(46% 0.16 256);
+  --color-accent-ink: oklch(99% 0 0);
+  --color-accent-dim: oklch(58% 0.20 256 / 0.10);
+  --color-focus:    oklch(58% 0.20 256);
+  --color-graphite: oklch(22% 0.016 260);
+  --color-graphite-2: oklch(28% 0.016 260);
+  --color-ok:       oklch(62% 0.16 150);
+  --color-ok-ink:   oklch(20% 0.04 150);
+  --color-danger:   oklch(58% 0.2 25);
+
+  /* ---- type ---- */
+  --font-display: "Space Grotesk", "Noto Sans SC", ui-sans-serif, sans-serif;
+  --font-body:    "Inter", "Noto Sans SC", ui-sans-serif, sans-serif;
+  --font-mono:    "JetBrains Mono", ui-monospace, monospace;
+
+  /* ---- 4pt space scale ---- */
+  --space-3xs: 0.125rem;
+  --space-2xs: 0.25rem;
+  --space-xs:  0.5rem;
+  --space-sm:  0.75rem;
+  --space-md:  1rem;
+  --space-lg:  1.5rem;
+  --space-xl:  2.5rem;
+  --space-2xl: 4rem;
+  --space-3xl: 6rem;
+
+  /* ---- type scale (major third) ---- */
+  --text-xs:   0.75rem;
+  --text-sm:   0.875rem;
+  --text-base: 1rem;
+  --text-md:   1.25rem;
+  --text-lg:   1.5625rem;
+  --text-xl:   1.9531rem;
+  --text-2xl:  2.4414rem;
+
+  /* ---- motion ---- */
+  --ease-out:    cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in:     cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+  --dur-long:  420ms;
+
+  /* ---- radii ---- */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+
+  /* ---- z scale ---- */
+  --z-raised: 10;
+  --z-sticky: 200;
+  --z-modal:  400;
+  --z-toast:  500;
+
+  /* ---- syntax tokens (on graphite) ---- */
+  --tok-kw:  #f472b6;
+  --tok-type: #fdba74;
+  --tok-str: #7dd3fc;
+  --tok-cm:  #64748b;
+  --tok-fn:  #c4b5fd;
+  --tok-num: #5eead4;
+  --tok-pp:  #86efac;
+  --tok-op:  #f472b6;
+
+  /* ---- shadows ---- */
+  --shadow-raise: 0 4px 16px oklch(24% 0.02 258 / 0.12);
+  --shadow-card:  0 12px 32px oklch(24% 0.02 258 / 0.12);
+
+  /* ---- graph node type colours (match JS TYPE_COLOR contract) ---- */
+  --gtype-concept:  #fbbf24;
+  --gtype-category: #94a3b8;
+  --gtype-problem:  #64748b;
+
+  /* ---- legacy aliases (JS / inline HTML references) ---- */
+  --bg:            var(--color-paper);
+  --bg-elev:       var(--color-paper);
+  --surface:       var(--color-paper-2);
+  --surface-2:     var(--color-paper-2);
+  --line:          var(--color-rule);
+  --line-strong:   var(--color-rule-2);
+  --text:          var(--color-ink);
+  --muted:         var(--color-muted);
+  --accent:        var(--color-accent);
+  --accent-2:      var(--color-accent);
+  --accent-dim:    var(--color-accent-dim);
+  --accent-glow:   transparent;
+  --danger:        var(--color-danger);
+  --ok:            var(--color-ok);
+  --ds:    #fb7185;  /* must match KB.catMeta (graph nodes) */
+  --graph: #7dd3fc;
+  --str:   #fdba74;
+  --math:  #86efac;
+  --other: #c4b5fd;
+  --mono:        var(--font-mono);
+  --sans:        var(--font-body);
+  --radius:      var(--radius-sm);
+  --sidebar:     280px;
+}
