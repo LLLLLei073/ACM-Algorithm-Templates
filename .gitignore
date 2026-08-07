@@ -10,3 +10,7 @@ web-viewer/index.html.bak
 *.exe
 *.o
 *.obj
+
+# Python
+__pycache__/
+*.pyc
