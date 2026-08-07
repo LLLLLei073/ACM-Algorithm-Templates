@@ -1,13 +1,13 @@
 {
  "version": "1.0",
- "builtAt": "2026-08-05T20:38:58",
+ "builtAt": "2026-08-07T22:38:50",
  "stats": {
-  "templates": 69,
+  "templates": 73,
   "categories": 5,
   "problems": 32,
   "concepts": 79,
-  "graphNodes": 271,
-  "graphLinks": 256
+  "graphNodes": 275,
+  "graphLinks": 261
  },
  "categories": {
   "数据结构": {
@@ -112,6 +112,38 @@
    "related": [],
    "code": "﻿#include <bits/stdc++.h>\nusing namespace std;\n\n/**\n * BST 二叉搜索树\n * 支持：插入、查找、删除、中序遍历(得到有序序列)\n * 注意：不平衡的 BST 可能退化为链表 O(n)，通常用平衡树替代\n * 时间复杂度: 平均 O(log n)，最坏 O(n)\n * 前提条件：\n *   - 元素全序可比；\n *   - 默认不允许重复（插入相等忽略，需重复请自行约定）；\n *   - 无平衡机制，最坏退化为链表 O(n)，数据量大时改用平衡树/Splay/Treap。\n*/\n\nstruct BSTreeNode {\n    int val;\n    BSTreeNode* left;\n    BSTreeNode* right;\n    BSTreeNode(int x) : val(x), left(nullptr), right(nullptr) {}\n};\n\n// 插入\nBSTreeNode* insert(BSTreeNode* root, int val) {\n    if (!root) return new BSTreeNode(val);\n    if (val < root->val)\n        root->left = insert(root->left, val);\n    else if (val > root->val)\n        root->right = insert(root->right, val);\n    return root;\n}\n\n// 查找\nBSTreeNode* find(BSTreeNode* root, int val) {\n    if (!root || root->val == val) return root;\n    if (val < root->val)\n        return find(root->left, val);\n    else\n        return find(root->right, val);\n}\n\n// 找最小值\nBSTreeNode* findMin(BSTreeNode* root) {\n    while (root && root->left)\n        root = root->left;\n    return root;\n}\n\n// 删除\nBSTreeNode* erase(BSTreeNode* root, int val) {\n    if (!root) return nullptr;\n    if (val < root->val) {\n        root->left = erase(root->left, val);\n    } else if (val > root->val) {\n        root->right = erase(root->right, val);\n    } else {\n        // 只有一个或没有子节点\n        if (!root->left) {\n            BSTreeNode* tmp = root->right;\n            delete root;\n            return tmp;\n        } else if (!root->right) {\n            BSTreeNode* tmp = root->left;\n            delete root;\n            return tmp;\n        }\n        // 两个子节点：用右子树最小值替换\n        BSTreeNode* minNode = findMin(root->right);\n        root->val = minNode->val;\n        root->right = erase(root->right, minNode->val);\n    }\n    return root;\n}\n\n// 中序遍历 (有序输出)\nvoid inorder(BSTreeNode* root, vector<int>& res) {\n    if (!root) return;\n    inorder(root->left, res);\n    res.push_back(root->val);\n    inorder(root->right, res);\n}\n\n// =============================================\n// 迭代版 BST 查找（避免递归开销）\n// =============================================\nBSTreeNode* findIter(BSTreeNode* root, int val) {\n    while (root && root->val != val) {\n        if (val < root->val)\n            root = root->left;\n        else\n            root = root->right;\n    }\n    return root;\n}\n\n// =============================================\n// 判断是否为合法 BST\n// =============================================\nbool isValidBST(BSTreeNode* root, long long minVal = -1e18,\n                long long maxVal = 1e18) {\n    if (!root) return true;\n    if (root->val <= minVal || root->val >= maxVal) return false;\n    return isValidBST(root->left, minVal, root->val) &&\n           isValidBST(root->right, root->val, maxVal);\n}\n",
    "comments": "/**\n * BST 二叉搜索树\n * 支持：插入、查找、删除、中序遍历(得到有序序列)\n * 注意：不平衡的 BST 可能退化为链表 O(n)，通常用平衡树替代\n * 时间复杂度: 平均 O(log n)，最坏 O(n)\n * 前提条件：\n *   - 元素全序可比；\n *   - 默认不允许重复（插入相等忽略，需重复请自行约定）；\n *   - 无平衡机制，最坏退化为链表 O(n)，数据量大时改用平衡树/Splay/Treap。\n*/ // 插入 // 查找 // 找最小值 // 删除 // 只有一个或没有子节点 // 两个子节点：用右子树最小值替换 // 中序遍历 (有序输出) // ============================================= // 迭代版 BST 查找（避免递归开销） // ============================================= // ============================================= // 判断是否为合法 BST // =============================================",
+   "part": "algo"
+  },
+  {
+   "id": "FHQ-Treap模板，无旋平衡树split-merge",
+   "fileName": "FHQ-Treap模板，无旋平衡树split-merge.cpp",
+   "filePath": "D:/Desktop/xl's mumumumuban/数据结构/FHQ-Treap模板，无旋平衡树split-merge.cpp",
+   "category": "数据结构",
+   "categoryCode": "ds",
+   "title": "FHQ Treap（无旋 Treap / 平衡树）",
+   "fullName": "FHQ Treap（无旋 Treap / 平衡树）",
+   "description": "用途（杭电多校6 K 题推箱子 等）：需要按 key 维护有序序列、支持插入/删除/ 区间操作（懒标记）的场合。split/merge 范式，期望深度 O(log n)。",
+   "complexity": {
+    "preprocess": "",
+    "query": "",
+    "space": "",
+    "raw": ""
+   },
+   "prerequisites": [
+    "优先级用随机数（mt19937），避免退化；",
+    "支持可重 key（相同 key 按插入顺序）；",
+    "懒标记需根据具体问题自定义（本模板给出区间赋值等差数列标记的框架）。",
+    "复杂度：插入/删除/split/merge 期望 O(log n)。"
+   ],
+   "useCases": [],
+   "indexConvention": [],
+   "tags": [],
+   "status": "completed",
+   "isDraft": false,
+   "applications": [],
+   "related": [],
+   "code": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\n\n/**\n * FHQ Treap（无旋 Treap / 平衡树）\n *\n * 用途（杭电多校6 K 题推箱子 等）：需要按 key 维护有序序列、支持插入/删除/\n * 区间操作（懒标记）的场合。split/merge 范式，期望深度 O(log n)。\n *\n * 前提条件：\n *   - 优先级用随机数（mt19937），避免退化；\n *   - 支持可重 key（相同 key 按插入顺序）；\n *   - 懒标记需根据具体问题自定义（本模板给出区间赋值等差数列标记的框架）。\n * 复杂度：插入/删除/split/merge 期望 O(log n)。\n */\n\nmt19937 rng(chrono::steady_clock::now().time_since_epoch().count());\n\nstruct FHQNode {\n    ll key, val;\n    int pri, sz;\n    int lc, rc;\n    // 懒标记（按需自定义）\n    bool hasTag = false;\n    ll tagBase = 0, tagStep = 0; // 区间赋值为 base, base+step, base+2*step, ...\n\n    FHQNode(ll k = 0, ll v = 0) : key(k), val(v), pri(rng()), sz(1), lc(0), rc(0) {}\n};\n\nstruct FHQTreap {\n    vector<FHQNode> t; // 1-indexed, 0 = null\n    int root = 0;\n\n    FHQTreap() { t.push_back(FHQNode()); t[0].sz = 0; } // dummy node 0, sz=0\n\n    int newNode(ll key, ll val) {\n        t.push_back(FHQNode(key, val));\n        return (int)t.size() - 1;\n    }\n    void pushUp(int x) {\n        if (x) t[x].sz = 1 + t[t[x].lc].sz + t[t[x].rc].sz;\n    }\n    void applyTag(int x, ll base, ll step) {\n        if (!x) return;\n        t[x].hasTag = true;\n        t[x].tagBase = base;\n        t[x].tagStep = step;\n        t[x].val = base; // 节点自身的值更新（简化版，实际按需求调整）\n    }\n    void pushDown(int x) {\n        if (!x || !t[x].hasTag) return;\n        int lc = t[x].lc, rc = t[x].rc;\n        int lsz = t[lc].sz;\n        if (lc) applyTag(lc, t[x].tagBase, t[x].tagStep);\n        if (rc) applyTag(rc, t[x].tagBase + (ll)(lsz + 1) * t[x].tagStep, t[x].tagStep);\n        t[x].hasTag = false;\n    }\n\n    // 按 key 分裂：<= key 的去左树，> key 的去右树\n    void splitByKey(int x, ll key, int& l, int& r) {\n        if (!x) { l = r = 0; return; }\n        pushDown(x);\n        if (t[x].key <= key) {\n            splitByKey(t[x].rc, key, t[x].rc, r);\n            l = x;\n        } else {\n            splitByKey(t[x].lc, key, l, t[x].lc);\n            r = x;\n        }\n        pushUp(x);\n    }\n\n    // 按大小分裂：前 k 个去左树\n    void splitBySize(int x, int k, int& l, int& r) {\n        if (!x) { l = r = 0; return; }\n        pushDown(x);\n        int lsz = t[t[x].lc].sz;\n        if (lsz < k) {\n            splitBySize(t[x].rc, k - lsz - 1, t[x].rc, r);\n            l = x;\n        } else {\n            splitBySize(t[x].lc, k, l, t[x].lc);\n            r = x;\n        }\n        pushUp(x);\n    }\n\n    int merge(int a, int b) {\n        if (!a || !b) return a | b;\n        pushDown(a); pushDown(b);\n        if (t[a].pri > t[b].pri) {\n            t[a].rc = merge(t[a].rc, b);\n            pushUp(a);\n            return a;\n        } else {\n            t[b].lc = merge(a, t[b].lc);\n            pushUp(b);\n            return b;\n        }\n    }\n\n    void insert(ll key, ll val) {\n        int l, r;\n        splitByKey(root, key - 1, l, r);\n        int node = newNode(key, val);\n        root = merge(merge(l, node), r);\n    }\n\n    void erase(ll key) {\n        int l, mid, r;\n        splitByKey(root, key - 1, l, r);\n        splitByKey(r, key, mid, r);\n        if (mid) mid = merge(t[mid].lc, t[mid].rc); // 删除根，合并子树\n        root = merge(merge(l, mid), r);\n    }\n\n    int size() { return t[root].sz; }\n\n    // 查询第 k 小（1-indexed）\n    ll kth(int k) {\n        int l, mid, r;\n        splitBySize(root, k - 1, l, r);\n        splitBySize(r, 1, mid, r);\n        ll res = t[mid].val;\n        root = merge(merge(l, mid), r);\n        return res;\n    }\n};\n",
+   "comments": "/**\n * FHQ Treap（无旋 Treap / 平衡树）\n *\n * 用途（杭电多校6 K 题推箱子 等）：需要按 key 维护有序序列、支持插入/删除/\n * 区间操作（懒标记）的场合。split/merge 范式，期望深度 O(log n)。\n *\n * 前提条件：\n *   - 优先级用随机数（mt19937），避免退化；\n *   - 支持可重 key（相同 key 按插入顺序）；\n *   - 懒标记需根据具体问题自定义（本模板给出区间赋值等差数列标记的框架）。\n * 复杂度：插入/删除/split/merge 期望 O(log n)。\n */ // 懒标记（按需自定义） // 区间赋值为 base, base+step, base+2*step, ... // 1-indexed, 0 = null // dummy node 0, sz=0 // 节点自身的值更新（简化版，实际按需求调整） // 按 key 分裂：<= key 的去左树，> key 的去右树 // 按大小分裂：前 k 个去左树 // 删除根，合并子树 // 查询第 k 小（1-indexed）",
    "part": "algo"
   },
   {
@@ -965,6 +997,40 @@
    "part": "algo"
   },
   {
+   "id": "虚树模板，关键点压缩树+LCA",
+   "fileName": "虚树模板，关键点压缩树+LCA.cpp",
+   "filePath": "D:/Desktop/xl's mumumumuban/图论/虚树模板，关键点压缩树+LCA.cpp",
+   "category": "图论",
+   "categoryCode": "graph",
+   "title": "虚树（Virtual Tree）",
+   "fullName": "虚树（Virtual Tree）",
+   "description": "用途（牛客多校7 J 题 寂海余脉 等）：树上有少量\"关键点\"的查询，把关键点 及其两两 LCA 提取出来建一棵压缩树（虚树），规模 O(k)，在上面做树形 DP。",
+   "complexity": {
+    "preprocess": "",
+    "query": "",
+    "space": "",
+    "raw": ""
+   },
+   "prerequisites": [
+    "原树已建好 LCA（倍增/欧拉序+ST），dfs 序与深度已知；",
+    "关键点编号合法、去重后按 dfs 序排序；",
+    "虚树边权/信息需根据原树补充（如路径长度、路径最值等）。",
+    "复杂度：建虚树 O(k log k)（含排序）；单次查询 O(k)。"
+   ],
+   "useCases": [],
+   "indexConvention": [],
+   "tags": [
+    "LCA"
+   ],
+   "status": "completed",
+   "isDraft": false,
+   "applications": [],
+   "related": [],
+   "code": "#include <bits/stdc++.h>\nusing namespace std;\n\n/**\n * 虚树（Virtual Tree）\n *\n * 用途（牛客多校7 J 题 寂海余脉 等）：树上有少量\"关键点\"的查询，把关键点\n * 及其两两 LCA 提取出来建一棵压缩树（虚树），规模 O(k)，在上面做树形 DP。\n *\n * 前提条件：\n *   - 原树已建好 LCA（倍增/欧拉序+ST），dfs 序与深度已知；\n *   - 关键点编号合法、去重后按 dfs 序排序；\n *   - 虚树边权/信息需根据原树补充（如路径长度、路径最值等）。\n * 复杂度：建虚树 O(k log k)（含排序）；单次查询 O(k)。\n */\n\nstruct VirtualTree {\n    int n;\n    vector<vector<int>> adj;       // 原树\n    vector<int> dfn, dep, fa;      // dfs序、深度、父亲\n    vector<vector<int>> up;        // 倍增 LCA\n    int LOG, timer;\n\n    VirtualTree(int _n) : n(_n), adj(_n + 1), dfn(_n + 1), dep(_n + 1), fa(_n + 1), timer(0) {\n        LOG = __lg(n) + 1;\n        up.assign(n + 1, vector<int>(LOG));\n    }\n\n    void addEdge(int u, int v) { adj[u].push_back(v); adj[v].push_back(u); }\n\n    void dfs(int u, int p) {\n        dfn[u] = ++timer;\n        fa[u] = p;\n        dep[u] = dep[p] + 1;\n        up[u][0] = p;\n        for (int i = 1; i < LOG; i++)\n            up[u][i] = up[up[u][i - 1]][i - 1];\n        for (int v : adj[u])\n            if (v != p) dfs(v, u);\n    }\n\n    void build(int root = 1) { dfs(root, 0); }\n\n    int lca(int u, int v) {\n        if (dep[u] < dep[v]) swap(u, v);\n        int d = dep[u] - dep[v];\n        for (int i = 0; i < LOG; i++)\n            if (d >> i & 1) u = up[u][i];\n        if (u == v) return u;\n        for (int i = LOG - 1; i >= 0; i--)\n            if (up[u][i] != up[v][i]) { u = up[u][i]; v = up[v][i]; }\n        return up[u][0];\n    }\n\n    // 给定关键点集合 keys，构建虚树；返回虚树的邻接表（虚树边）\n    // vtree[u] = {v, ...} 表示虚树中 u->v 的边\n    // 调用后需手动清空 vtree 中用到的节点\n    vector<vector<int>> vtree;\n    vector<int> usedNodes;\n\n    void buildVirtualTree(vector<int> keys) {\n        sort(keys.begin(), keys.end(), [&](int a, int b) { return dfn[a] < dfn[b]; });\n        keys.erase(unique(keys.begin(), keys.end()), keys.end());\n        // 加入所有相邻 LCA\n        vector<int> stk;\n        vtree.assign(n + 1, {});\n        usedNodes.clear();\n        for (int i = 0; i + 1 < (int)keys.size(); i++)\n            keys.push_back(lca(keys[i], keys[i + 1]));\n        sort(keys.begin(), keys.end(), [&](int a, int b) { return dfn[a] < dfn[b]; });\n        keys.erase(unique(keys.begin(), keys.end()), keys.end());\n\n        for (int u : keys) {\n            usedNodes.push_back(u);\n            while (!stk.empty() && dep[stk.back()] >= dep[u]) {\n                int v = stk.back();\n                if (!stk.empty() && dep[stk.back()] > dep[u]) {\n                    vtree[u].push_back(v);\n                }\n                stk.pop_back();\n            }\n            stk.push_back(u);\n        }\n        // 栈中剩余连边\n        while (!stk.empty() && stk.back() != keys[0]) {\n            int v = stk.back(); stk.pop_back();\n            if (!stk.empty()) vtree[stk.back()].push_back(v);\n        }\n    }\n\n    void clearVTree() {\n        for (int u : usedNodes) vtree[u].clear();\n        usedNodes.clear();\n    }\n};\n",
+   "comments": "/**\n * 虚树（Virtual Tree）\n *\n * 用途（牛客多校7 J 题 寂海余脉 等）：树上有少量\"关键点\"的查询，把关键点\n * 及其两两 LCA 提取出来建一棵压缩树（虚树），规模 O(k)，在上面做树形 DP。\n *\n * 前提条件：\n *   - 原树已建好 LCA（倍增/欧拉序+ST），dfs 序与深度已知；\n *   - 关键点编号合法、去重后按 dfs 序排序；\n *   - 虚树边权/信息需根据原树补充（如路径长度、路径最值等）。\n * 复杂度：建虚树 O(k log k)（含排序）；单次查询 O(k)。\n */ // 原树 // dfs序、深度、父亲 // 倍增 LCA // 给定关键点集合 keys，构建虚树；返回虚树的邻接表（虚树边） // vtree[u] = {v, ...} 表示虚树中 u->v 的边 // 调用后需手动清空 vtree 中用到的节点 // 加入所有相邻 LCA // 栈中剩余连边",
+   "part": "algo"
+  },
+  {
    "id": "26summer-A题_病毒_字符串模式匹配",
    "fileName": "26summer-A题_病毒_字符串模式匹配.cpp",
    "filePath": "D:/Desktop/xl's mumumumuban/字符串/26summer-A题_病毒_字符串模式匹配.cpp",
@@ -1303,6 +1369,38 @@
    "part": "solution"
   },
   {
+   "id": "FWT快速Walsh变换模板，XOR-OR-AND卷积",
+   "fileName": "FWT快速Walsh变换模板，XOR-OR-AND卷积.cpp",
+   "filePath": "D:/Desktop/xl's mumumumuban/数学/FWT快速Walsh变换模板，XOR-OR-AND卷积.cpp",
+   "category": "数学",
+   "categoryCode": "math",
+   "title": "XOR-FWT（快速 Walsh 变换）- 异或卷积",
+   "fullName": "XOR-FWT（快速 Walsh 变换）- 异或卷积",
+   "description": "用途（牛客多校7 F 题 Ghost 入侵协议 等）：异或卷积 c_k = Σ_{i⊕j=k} a_i·b_j， 以及判断某向量是否在异或张成空间中（通过 FWT 后的零位判定）。",
+   "complexity": {
+    "preprocess": "",
+    "query": "",
+    "space": "",
+    "raw": ""
+   },
+   "prerequisites": [
+    "变换长度 n 必须为 2 的幂；",
+    "模数 MOD 为任意质数（不要求 NTT 友好）；",
+    "元素取值 [0, MOD)。",
+    "复杂度：O(n log n)。"
+   ],
+   "useCases": [],
+   "indexConvention": [],
+   "tags": [],
+   "status": "completed",
+   "isDraft": false,
+   "applications": [],
+   "related": [],
+   "code": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\n\n/**\n * XOR-FWT（快速 Walsh 变换）- 异或卷积\n *\n * 用途（牛客多校7 F 题 Ghost 入侵协议 等）：异或卷积 c_k = Σ_{i⊕j=k} a_i·b_j，\n *   以及判断某向量是否在异或张成空间中（通过 FWT 后的零位判定）。\n *\n * 前提条件：\n *   - 变换长度 n 必须为 2 的幂；\n *   - 模数 MOD 为任意质数（不要求 NTT 友好）；\n *   - 元素取值 [0, MOD)。\n * 复杂度：O(n log n)。\n */\n\nconst int MOD = 998244353;\n\nll qpow(ll a, ll b) {\n    ll r = 1; a %= MOD;\n    while (b) { if (b & 1) r = r * a % MOD; a = a * a % MOD; b >>= 1; }\n    return r;\n}\n\n// XOR-FWT 原地变换；invert=true 时做逆变换\nvoid fwtXor(vector<int>& a, bool invert) {\n    int n = a.size();\n    for (int len = 2; len <= n; len <<= 1) {\n        int half = len >> 1;\n        for (int i = 0; i < n; i += len) {\n            for (int j = 0; j < half; j++) {\n                int u = a[i + j], v = a[i + j + half];\n                a[i + j] = (u + v) % MOD;\n                a[i + j + half] = (u - v + MOD) % MOD;\n            }\n        }\n    }\n    if (invert) {\n        ll inv = qpow(n, MOD - 2);\n        for (int& x : a) x = x * inv % MOD;\n    }\n}\n\n// 异或卷积 c[k] = Σ_{i⊕j=k} a[i]*b[j]\nvector<int> xorConvolution(vector<int> a, vector<int> b) {\n    int n = 1;\n    while (n < (int)max(a.size(), b.size())) n <<= 1;\n    a.resize(n); b.resize(n);\n    fwtXor(a, false);\n    fwtXor(b, false);\n    for (int i = 0; i < n; i++) a[i] = (ll)a[i] * b[i] % MOD;\n    fwtXor(a, true);\n    return a;\n}\n\n// OR-FWT（顺带提供或卷积）\nvoid fwtOr(vector<int>& a, bool invert) {\n    int n = a.size();\n    for (int len = 2; len <= n; len <<= 1) {\n        int half = len >> 1;\n        for (int i = 0; i < n; i += len)\n            for (int j = 0; j < half; j++) {\n                if (!invert) a[i + j + half] = (a[i + j + half] + a[i + j]) % MOD;\n                else a[i + j + half] = (a[i + j + half] - a[i + j] + MOD) % MOD;\n            }\n    }\n}\n\n// AND-FWT（顺带提供与卷积）\nvoid fwtAnd(vector<int>& a, bool invert) {\n    int n = a.size();\n    for (int len = 2; len <= n; len <<= 1) {\n        int half = len >> 1;\n        for (int i = 0; i < n; i += len)\n            for (int j = 0; j < half; j++) {\n                if (!invert) a[i + j] = (a[i + j] + a[i + j + half]) % MOD;\n                else a[i + j] = (a[i + j] - a[i + j + half] + MOD) % MOD;\n            }\n    }\n}\n",
+   "comments": "/**\n * XOR-FWT（快速 Walsh 变换）- 异或卷积\n *\n * 用途（牛客多校7 F 题 Ghost 入侵协议 等）：异或卷积 c_k = Σ_{i⊕j=k} a_i·b_j，\n *   以及判断某向量是否在异或张成空间中（通过 FWT 后的零位判定）。\n *\n * 前提条件：\n *   - 变换长度 n 必须为 2 的幂；\n *   - 模数 MOD 为任意质数（不要求 NTT 友好）；\n *   - 元素取值 [0, MOD)。\n * 复杂度：O(n log n)。\n */ // XOR-FWT 原地变换；invert=true 时做逆变换 // 异或卷积 c[k] = Σ_{i⊕j=k} a[i]*b[j] // OR-FWT（顺带提供或卷积） // AND-FWT（顺带提供与卷积）",
+   "part": "algo"
+  },
+  {
    "id": "Miller-Rabin算法判断大整数是不是素数，复杂度O(Tk(logn)^3)",
    "fileName": "Miller-Rabin算法判断大整数是不是素数，复杂度O(Tk(logn)^3).cpp",
    "filePath": "D:/Desktop/xl's mumumumuban/数学/Miller-Rabin算法判断大整数是不是素数，复杂度O(Tk(logn)^3).cpp",
@@ -1379,6 +1477,38 @@
    ],
    "code": "﻿#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\n\n/**\n * NTT 快速数论变换 — 卷积 / 多项式乘法\n * 模数 MOD = 998244353 (质数, 2^23·119+1), 原根 G = 3。\n * 把\"枚举 i+j=k 求和\"识别成卷积, O(n²) → O(n log n)。\n *\n * 同算法多用途:\n *   1) 多项式乘法 / 卷积 (本文件);\n *   2) 生成函数运算 (EGF/闭式, N4-K / N2-J / N5-M);\n *   3) 分治 FFT (CDQ)、多项式逆/exp/ln、字符串匹配等。\n *\n * 其它 NTT 友好模数(可替换 MOD/G):\n *   1004535809(原根3), 469762049(3), 167772161(3) 等。\n * 前提条件：\n *   - MOD 必须为 NTT 友好质数（形如 2^k·c+1 且有原根，如 998244353 原根 3）；\n *   - 变换长度取 ≥|a|+|b|-1 的 2 的幂，且 ≤ 该质数支持的最大 2 的幂（998244353 为 2^23）；\n *   - 输入系数需 < MOD；结果为模 MOD 的卷积。\n*/\n\nconst int MOD = 998244353;\nconst int G = 3;\n\n// 快速幂\nll qpow(ll a, ll b, ll mod = MOD) {\n    ll res = 1; a %= mod;\n    while (b) {\n        if (b & 1) res = res * a % mod;\n        a = a * a % mod;\n        b >>= 1;\n    }\n    return res;\n}\n\n// 迭代版 NTT (位反转 + 蝶形)\nvoid ntt(vector<int>& a, bool invert) {\n    int n = (int)a.size();\n\n    // 位反转置换\n    for (int i = 1, j = 0; i < n; i++) {\n        int bit = n >> 1;\n        for (; j & bit; bit >>= 1) j ^= bit;\n        j ^= bit;\n        if (i < j) swap(a[i], a[j]);\n    }\n\n    for (int len = 2; len <= n; len <<= 1) {\n        ll wlen = qpow(G, (MOD - 1) / len);\n        if (invert) wlen = qpow(wlen, MOD - 2); // 逆变换用原根的逆\n        for (int i = 0; i < n; i += len) {\n            ll w = 1;\n            for (int j = 0; j < len / 2; j++) {\n                int u = a[i + j];\n                int v = (ll)a[i + j + len / 2] * w % MOD;\n                a[i + j] = (u + v) % MOD;\n                a[i + j + len / 2] = (u - v + MOD) % MOD;\n                w = w * wlen % MOD;\n            }\n        }\n    }\n\n    if (invert) {\n        ll inv_n = qpow(n, MOD - 2);\n        for (int& x : a) x = (ll)x * inv_n % MOD;\n    }\n}\n\n// 卷积 a * b, 结果长度 = |a| + |b| - 1\nvector<int> convolution(vector<int> a, vector<int> b) {\n    if (a.empty() || b.empty()) return {};\n    int need = (int)a.size() + (int)b.size() - 1;\n    int n = 1;\n    while (n < need) n <<= 1;\n    a.resize(n);\n    b.resize(n);\n    ntt(a, false);\n    ntt(b, false);\n    for (int i = 0; i < n; i++) a[i] = (ll)a[i] * b[i] % MOD;\n    ntt(a, true);\n    a.resize(need);\n    return a;\n}\n\n// 使用示例:\n//   vector<int> A = {1, 2, 3}, B = {4, 5};      // (1+2x+3x^2)(4+5x) = 4+13x+22x^2+15x^3\n//   vector<int> C = convolution(A, B);          // {4, 13, 22, 15}\n// ============================================================================\n",
    "comments": "/**\n * NTT 快速数论变换 — 卷积 / 多项式乘法\n * 模数 MOD = 998244353 (质数, 2^23·119+1), 原根 G = 3。\n * 把\"枚举 i+j=k 求和\"识别成卷积, O(n²) → O(n log n)。\n *\n * 同算法多用途:\n *   1) 多项式乘法 / 卷积 (本文件);\n *   2) 生成函数运算 (EGF/闭式, N4-K / N2-J / N5-M);\n *   3) 分治 FFT (CDQ)、多项式逆/exp/ln、字符串匹配等。\n *\n * 其它 NTT 友好模数(可替换 MOD/G):\n *   1004535809(原根3), 469762049(3), 167772161(3) 等。\n * 前提条件：\n *   - MOD 必须为 NTT 友好质数（形如 2^k·c+1 且有原根，如 998244353 原根 3）；\n *   - 变换长度取 ≥|a|+|b|-1 的 2 的幂，且 ≤ 该质数支持的最大 2 的幂（998244353 为 2^23）；\n *   - 输入系数需 < MOD；结果为模 MOD 的卷积。\n*/ // 快速幂 // 迭代版 NTT (位反转 + 蝶形) // 位反转置换 // 逆变换用原根的逆 // 卷积 a * b, 结果长度 = |a| + |b| - 1 // 使用示例: //   vector<int> A = {1, 2, 3}, B = {4, 5};      // (1+2x+3x^2)(4+5x) = 4+13x+22x^2+15x^3 //   vector<int> C = convolution(A, B);          // {4, 13, 22, 15} // ============================================================================",
+   "part": "algo"
+  },
+  {
+   "id": "Pollard-Rho大数分解模板",
+   "fileName": "Pollard-Rho大数分解模板.cpp",
+   "filePath": "D:/Desktop/xl's mumumumuban/数学/Pollard-Rho大数分解模板.cpp",
+   "category": "数学",
+   "categoryCode": "math",
+   "title": "Pollard-Rho 大整数质因数分解",
+   "fullName": "Pollard-Rho 大整数质因数分解",
+   "description": "用途（牛客多校7 B 题 Simple Math 5 等）：分解 1e18 以内的大整数。 配合 Miller-Rabin 素性测试（见 数学/Miller-Rabin 模板）使用。",
+   "complexity": {
+    "preprocess": "",
+    "query": "",
+    "space": "",
+    "raw": ""
+   },
+   "prerequisites": [
+    "输入 n ≥ 2，不超过 unsigned long long 范围；",
+    "使用 __int128 做模乘防溢出；",
+    "对小素数先试除，再对剩余部分跑 Pollard-Rho。",
+    "复杂度：期望 O(n^{1/4}) 每个因子。"
+   ],
+   "useCases": [],
+   "indexConvention": [],
+   "tags": [],
+   "status": "completed",
+   "isDraft": false,
+   "applications": [],
+   "related": [],
+   "code": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\ntypedef unsigned long long ull;\ntypedef __int128 i128;\n\n/**\n * Pollard-Rho 大整数质因数分解\n *\n * 用途（牛客多校7 B 题 Simple Math 5 等）：分解 1e18 以内的大整数。\n * 配合 Miller-Rabin 素性测试（见 数学/Miller-Rabin 模板）使用。\n *\n * 前提条件：\n *   - 输入 n ≥ 2，不超过 unsigned long long 范围；\n *   - 使用 __int128 做模乘防溢出；\n *   - 对小素数先试除，再对剩余部分跑 Pollard-Rho。\n * 复杂度：期望 O(n^{1/4}) 每个因子。\n */\n\n// 快速幂（__int128）\ni128 pow128(i128 a, i128 b, i128 mod) {\n    i128 r = 1; a %= mod;\n    while (b) { if (b & 1) r = r * a % mod; a = a * a % mod; b >>= 1; }\n    return r;\n}\n\n// Miller-Rabin 确定性判定（n < 2^64）\nbool isPrime(ull n) {\n    if (n <= 1) return false;\n    if (n <= 3) return true;\n    if (n % 2 == 0) return false;\n    ull d = n - 1;\n    int r = 0;\n    while (d % 2 == 0) { d /= 2; r++; }\n    for (ull a : {2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31}) {\n        if (a >= n) continue;\n        i128 x = pow128(a, d, n);\n        if (x == 1 || x == n - 1) continue;\n        bool composite = true;\n        for (int i = 0; i < r - 1; i++) {\n            x = x * x % n;\n            if (x == n - 1) { composite = false; break; }\n        }\n        if (composite) return false;\n    }\n    return true;\n}\n\n// Pollard-Rho 找一个非平凡因子\null pollardRho(ull n) {\n    if (n % 2 == 0) return 2;\n    mt19937_64 rng(chrono::steady_clock::now().time_since_epoch().count());\n    while (true) {\n        ull c = rng() % (n - 1) + 1;\n        ull x = rng() % n, y = x;\n        ull d = 1;\n        auto f = [&](ull x) -> ull { return ((__int128)x * x + c) % n; };\n        for (int step = 1; ; step <<= 1) {\n            x = y;\n            for (int i = 0; i < step; i++) y = f(y);\n            ull prod = 1;\n            for (int i = 0; i < step; i++) {\n                ull diff = (y > x) ? y - x : x - y;\n                if (diff == 0) break;\n                prod = (__int128)prod * diff % n;\n                if (i % 128 == 127) {\n                    d = __gcd(prod, n);\n                    if (d > 1) return d;\n                }\n                y = f(y);\n            }\n            d = __gcd(prod, n);\n            if (d > 1) return d;\n        }\n    }\n}\n\n// 分解 n，返回所有质因子（含重复），升序\nvector<ull> factorize(ull n) {\n    vector<ull> res;\n    // 试除小素数\n    for (ull p = 2; p * p <= n && p < 1000000; p++) {\n        while (n % p == 0) { res.push_back(p); n /= p; }\n    }\n    if (n == 1) { sort(res.begin(), res.end()); return res; }\n    // 对剩余大数递归分解\n    auto rec = [&](auto& self, ull m) -> void {\n        if (m == 1) return;\n        if (isPrime(m)) { res.push_back(m); return; }\n        ull d = pollardRho(m);\n        self(self, d);\n        self(self, m / d);\n    };\n    rec(rec, n);\n    sort(res.begin(), res.end());\n    return res;\n}\n",
+   "comments": "/**\n * Pollard-Rho 大整数质因数分解\n *\n * 用途（牛客多校7 B 题 Simple Math 5 等）：分解 1e18 以内的大整数。\n * 配合 Miller-Rabin 素性测试（见 数学/Miller-Rabin 模板）使用。\n *\n * 前提条件：\n *   - 输入 n ≥ 2，不超过 unsigned long long 范围；\n *   - 使用 __int128 做模乘防溢出；\n *   - 对小素数先试除，再对剩余部分跑 Pollard-Rho。\n * 复杂度：期望 O(n^{1/4}) 每个因子。\n */ // 快速幂（__int128） // Miller-Rabin 确定性判定（n < 2^64） // Pollard-Rho 找一个非平凡因子 // 分解 n，返回所有质因子（含重复），升序 // 试除小素数 // 对剩余大数递归分解",
    "part": "algo"
   },
   {
@@ -3968,6 +4098,15 @@
     "color": "#fb7185"
    },
    {
+    "id": "t:FHQ-Treap模板，无旋平衡树split-merge",
+    "type": "template",
+    "label": "FHQ Treap（无旋 Treap /",
+    "category": "数据结构",
+    "status": "completed",
+    "size": 8,
+    "color": "#fb7185"
+   },
+   {
     "id": "t:Kruskal重构树模板，边权过程树+倍增LCA",
     "type": "template",
     "label": "Kruskal 重构树 (Kruskal",
@@ -4175,6 +4314,15 @@
     "color": "#7dd3fc"
    },
    {
+    "id": "t:虚树模板，关键点压缩树+LCA",
+    "type": "template",
+    "label": "虚树（Virtual Tree）",
+    "category": "图论",
+    "status": "completed",
+    "size": 8,
+    "color": "#7dd3fc"
+   },
+   {
     "id": "t:26summer-A题_病毒_字符串模式匹配",
     "type": "template",
     "label": "26summer第A题 - 梗病毒检测",
@@ -4265,6 +4413,15 @@
     "color": "#86efac"
    },
    {
+    "id": "t:FWT快速Walsh变换模板，XOR-OR-AND卷积",
+    "type": "template",
+    "label": "XOR-FWT（快速 Walsh 变换）",
+    "category": "数学",
+    "status": "completed",
+    "size": 8,
+    "color": "#86efac"
+   },
+   {
     "id": "t:Miller-Rabin算法判断大整数是不是素数，复杂度O(Tk(logn)^3)",
     "type": "template",
     "label": "Miller-Rabin 素性测试",
@@ -4277,6 +4434,15 @@
     "id": "t:NTT模板，快速数论变换+卷积",
     "type": "template",
     "label": "NTT 快速数论变换 — 卷积 / 多项",
+    "category": "数学",
+    "status": "completed",
+    "size": 8,
+    "color": "#86efac"
+   },
+   {
+    "id": "t:Pollard-Rho大数分解模板",
+    "type": "template",
+    "label": "Pollard-Rho 大整数质因数分解",
     "category": "数学",
     "status": "completed",
     "size": 8,
@@ -6107,6 +6273,12 @@
     "weight": 1
    },
    {
+    "source": "t:FHQ-Treap模板，无旋平衡树split-merge",
+    "target": "c:数据结构",
+    "type": "belongs_to",
+    "weight": 1
+   },
+   {
     "source": "t:Kruskal重构树模板，边权过程树+倍增LCA",
     "target": "c:数据结构",
     "type": "belongs_to",
@@ -6245,6 +6417,12 @@
     "weight": 1
    },
    {
+    "source": "t:虚树模板，关键点压缩树+LCA",
+    "target": "c:图论",
+    "type": "belongs_to",
+    "weight": 1
+   },
+   {
     "source": "t:26summer-A题_病毒_字符串模式匹配",
     "target": "c:字符串",
     "type": "belongs_to",
@@ -6305,6 +6483,12 @@
     "weight": 1
    },
    {
+    "source": "t:FWT快速Walsh变换模板，XOR-OR-AND卷积",
+    "target": "c:数学",
+    "type": "belongs_to",
+    "weight": 1
+   },
+   {
     "source": "t:Miller-Rabin算法判断大整数是不是素数，复杂度O(Tk(logn)^3)",
     "target": "c:数学",
     "type": "belongs_to",
@@ -6312,6 +6496,12 @@
    },
    {
     "source": "t:NTT模板，快速数论变换+卷积",
+    "target": "c:数学",
+    "type": "belongs_to",
+    "weight": 1
+   },
+   {
+    "source": "t:Pollard-Rho大数分解模板",
     "target": "c:数学",
     "type": "belongs_to",
     "weight": 1
@@ -6823,6 +7013,12 @@
    {
     "source": "t:网络流模板，Dinic最大流+MCMF费用流+匈牙利二分图匹配",
     "target": "c:二分图",
+    "type": "has_concept",
+    "weight": 1
+   },
+   {
+    "source": "t:虚树模板，关键点压缩树+LCA",
+    "target": "c:LCA",
     "type": "has_concept",
     "weight": 1
    },
@@ -7555,28 +7751,28 @@
     "target": "t:数位DP模板，记忆化搜索limit与lead状态",
     "type": "related",
     "weight": 1,
-    "reason": "共用标签: 快速幂,矩阵快速幂"
+    "reason": "共用标签: 矩阵快速幂,快速幂"
    },
    {
     "source": "t:数论合集，GCD扩展欧几里得+逆元3种求法+CRT中国剩余定理+高斯消元",
     "target": "t:组合数和预处理模板",
     "type": "related",
     "weight": 1,
-    "reason": "共用标签: 扩展欧几里得,逆元"
+    "reason": "共用标签: 逆元,扩展欧几里得"
    },
    {
     "source": "t:26summer-H题_石头剪刀布大师_博弈期望DP",
     "target": "t:期望DP模板，概率递推+树上随机游走",
     "type": "related",
     "weight": 1,
-    "reason": "共用标签: 期望DP,动态规划"
+    "reason": "共用标签: 动态规划,期望DP"
    },
    {
     "source": "t:博弈SG函数模板，Nim+SG+mex必胜态",
     "target": "t:巴什博弈模板，Bash游戏及拓展",
     "type": "related",
     "weight": 1,
-    "reason": "共用标签: 博弈SG,博弈"
+    "reason": "共用标签: 博弈,博弈SG"
    },
    {
     "source": "c:SCC",
