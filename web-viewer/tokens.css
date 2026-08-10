@@ -110,3 +110,29 @@
   --radius:      var(--radius-sm);
   --sidebar:     280px;
 }
+
+/* ============================================================
+ * 深色主题 (data-theme="dark" on <html>) —— 覆盖颜色令牌
+ * 代码高亮 tok-* 与 graph 分类色为亮色，两种主题通用
+ * ============================================================ */
+[data-theme="dark"] {
+  --color-paper:    oklch(23% 0.016 262);
+  --color-paper-2:  oklch(27% 0.018 262);
+  --color-rule:     oklch(33% 0.02 262);
+  --color-rule-2:   oklch(42% 0.024 262);
+  --color-ink:      oklch(93% 0.012 255);
+  --color-ink-2:    oklch(82% 0.016 255);
+  --color-muted:    oklch(68% 0.018 256);
+  --color-accent:   oklch(72% 0.15 256);
+  --color-accent-deep: oklch(68% 0.14 256);
+  --color-accent-ink: oklch(18% 0.01 256);
+  --color-accent-dim: oklch(72% 0.15 256 / 0.14);
+  --color-focus:    oklch(72% 0.15 256);
+  --color-graphite: oklch(16% 0.012 264);
+  --color-graphite-2: oklch(20% 0.012 264);
+  --color-ok:       oklch(72% 0.15 150);
+  --color-ok-ink:   oklch(20% 0.03 150);
+  --color-danger:   oklch(72% 0.18 25);
+  --shadow-raise: 0 4px 16px oklch(8% 0.01 260 / 0.4);
+  --shadow-card:  0 12px 32px oklch(8% 0.01 260 / 0.5);
+}

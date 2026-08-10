@@ -18,7 +18,32 @@
     _events: {},
     $,
 
+    // ---------- 本地持久化存储 ----------
+    store: {
+      get(key, def) {
+        try {
+          const v = localStorage.getItem('kb.' + key);
+          return v === null ? def : JSON.parse(v);
+        } catch (e) { return def; }
+      },
+      set(key, val) {
+        try { localStorage.setItem('kb.' + key, JSON.stringify(val)); } catch (e) { /* ignore */ }
+      },
+      // LRU 数组辅助: 加入并去重, 超过上限淘汰最旧
+      pushLimit(key, item, limit) {
+        const arr = this.get(key, []);
+        const i = arr.indexOf(item);
+        if (i >= 0) arr.splice(i, 1);
+        arr.unshift(item);
+        if (arr.length > limit) arr.length = limit;
+        this.set(key, arr);
+      },
+    },
+
     async init() {
+      // 0. 应用主题偏好
+      this.applyTheme(this.store.get('theme', 'dark'));
+
       // 1. 加载数据 (优先用 JS 全局变量，绕过 file:// CORS)
       if (window.__KB_DATA__) {
         this.data = window.__KB_DATA__;
@@ -50,6 +75,7 @@
       if (typeof Graph !== 'undefined') Graph.init(this);
       if (typeof Wiki !== 'undefined') Wiki.init(this);
       if (typeof QA !== 'undefined') QA.init(this);
+      if (typeof PalCmd !== 'undefined') PalCmd.init(this);
 
       // 5. 绑定标签页
       this._bindTabs();
@@ -59,6 +85,38 @@
 
       // 7. URL hash 定位
       this._handleHash();
+
+      // 8. 主题按钮
+      const tb = $('themeBtn');
+      if (tb) tb.onclick = () => this.toggleTheme();
+
+      // 9. 安装按钮
+      const ib = $('installBtn');
+      if (ib) ib.onclick = async () => {
+        if (window.deferredPrompt) {
+          window.deferredPrompt.prompt();
+          await window.deferredPrompt.userChoice;
+          window.deferredPrompt = null;
+          ib.style.display = 'none';
+        } else {
+          ib.textContent = '需服务器访问';
+          setTimeout(() => { ib.textContent = '↓'; }, 1500);
+        }
+      };
+
+      // 10. 移动端导航抽屉
+      const mn = $('mobileNavBtn');
+      if (mn) mn.onclick = () => {
+        const open = document.body.classList.toggle('nav-open');
+        mn.textContent = open ? '✕' : '☰';
+      };
+      document.addEventListener('click', (e) => {
+        if (window.innerWidth <= 640 && document.body.classList.contains('nav-open') &&
+            !e.target.closest('.sidebar, .qa-side, .graph-side, .wiki-nav, #mobileNavBtn')) {
+          document.body.classList.remove('nav-open');
+          if (mn) mn.textContent = '☰';
+        }
+      });
 
       this.emit('ready', this.data);
     },
@@ -121,10 +179,13 @@
 
     _bindKeys() {
       document.addEventListener('keydown', (e) => {
-        const typing = e.target.matches('input, textarea');
-        const inQA = this.state.tab === 'qa' && (e.target.id === 'qaText');
+        const tgt = e.target;
+        const isEl = tgt && typeof tgt.matches === 'function';
+        const typing = isEl && tgt.matches('input, textarea');
+        const inQA = this.state.tab === 'qa' && isEl && tgt.id === 'qaText';
         if (e.key === '/' && !typing && !inQA) { e.preventDefault(); const s = $('search'); if (s) { s.focus(); s.select(); } }
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && !inQA) { e.preventDefault(); const s = $('search'); if (s) { s.focus(); s.select(); } }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p') { e.preventDefault(); if (typeof PalCmd !== 'undefined') PalCmd.open(); }
         if (this.state.tab !== 'browser' || typing) return;
         const list = [...document.querySelectorAll('.card')];
         if (!list.length) return;
@@ -182,6 +243,21 @@
 
     statusLabel(s) {
       return { completed: '✓', partial: '◐', draft: '✗' }[s] || '?';
+    },
+
+    // ---------- 主题 ----------
+    applyTheme(theme) {
+      document.documentElement.dataset.theme = theme;
+      const btn = $('themeBtn');
+      if (btn) btn.textContent = theme === 'light' ? '☀️' : '🌙';
+    },
+    toggleTheme() {
+      const cur = this.store.get('theme', 'dark');
+      const next = cur === 'light' ? 'dark' : 'light';
+      this.store.set('theme', next);
+      this.applyTheme(next);
+      // 图谱颜色基于分类色, 浅色主题下重新渲染
+      if (this.state.tab === 'graph' && typeof Graph !== 'undefined') Graph.show();
     },
   };
 

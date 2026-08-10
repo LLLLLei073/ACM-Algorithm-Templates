@@ -253,16 +253,43 @@
       const name = tpl ? tpl.title.split(/[ (（/]/)[0] : t;
       freq[name] = (freq[name] || 0) + 1;
     }));
-    const top = Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, 15);
-    if (top.length) {
-      const max = top[0][1];
-      html += `<h2>高频算法模板</h2>`;
-      top.forEach(([name, c]) => {
-        html += `<div class="freq-bar"><span class="fname">${KB.esc(name)}</span>
-          <div class="fbar"><div class="ffill" style="width:${c / max * 100}%"></div></div>
-          <span class="fcount">${c}</span></div>`;
+    // 使用热力图: 按 usageContests 统计 模板×场次
+    const usageTpls = KB.templates.filter(t => (t.usageCount || 0) > 0)
+      .sort((a, b) => (b.usageCount || 0) - (a.usageCount || 0)).slice(0, 20);
+    if (usageTpls.length) {
+      const maxU = usageTpls[0].usageCount;
+      html += `<h2>模板使用热力图 (按题目/应用引用)</h2>`;
+      usageTpls.forEach(t => {
+        const pct = (t.usageCount / maxU * 100).toFixed(0);
+        html += `<div class="freq-bar"><span class="fname">${KB.esc(t.title.split(/[ (（/]/)[0])}</span>
+          <div class="fbar"><div class="ffill" style="width:${pct}%; background:var(--color-accent-deep)"></div></div>
+          <span class="fcount">${t.usageCount}</span></div>`;
+        if (t.usageContests && t.usageContests.length) {
+          html += `<div style="font:500 10px/1.6 var(--font-mono);color:var(--color-muted);margin:-4px 0 10px 138px">场次: ${KB.esc(t.usageContests.join(' · '))}</div>`;
+        }
       });
     }
+
+    // 模板质量评分分布
+    const ql = {};
+    KB.templates.forEach(t => { ql[t.quality] = (ql[t.quality] || 0) + 1; });
+    html += `<h2>模板质量评分分布</h2><div class="stats-grid">`;
+    [0, 1, 2, 3, 4, 5].forEach(s => {
+      const n = ql[s] || 0;
+      const pct = KB.templates.length ? (n / KB.templates.length * 100).toFixed(0) : 0;
+      html += `<div class="stat-card"><div class="v" style="font-size:16px">${'★'.repeat(s)}${'☆'.repeat(5 - s)}</div>
+        <div class="k">${n} 个模板 · ${pct}%</div></div>`;
+    });
+    html += `</div>`;
+
+    // 编译状态
+    const ok = KB.templates.filter(t => t.compileOk === true).length;
+    const fail = KB.templates.filter(t => t.compileOk === false).length;
+    const skip = KB.templates.filter(t => t.compileOk === null).length;
+    html += `<h2>编译校验</h2>
+      <div class="bar-label"><span>✓ 可编译 ${ok} · ⚠ 失败 ${fail} · 未校验 ${skip}</span><span>${skip ? '运行 build-kb.py --check' : ''}</span></div>
+      <div class="progress-bar"><div class="fill" style="width:${KB.templates.length ? (ok / KB.templates.length * 100).toFixed(0) : 0}%"></div></div>`;
+
     return html;
   }
 

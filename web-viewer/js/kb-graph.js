@@ -5,7 +5,7 @@
   let KB;
   let nodes = [], links = [];
   let simulation = null;
-  let svg = null, g = null;
+  let svg = null, g = null, nodeG = null;
   let renderScheduled = false;
   let curGraph = null;
   let currentZoom = 1;             // 当前缩放倍数
@@ -36,6 +36,126 @@
     KB.$('gSearch').addEventListener('input', (e) => highlightNode(e.target.value));
     document.querySelectorAll('[data-gtype],[data-getype]').forEach(cb =>
       cb.addEventListener('change', () => rebuild()));
+    KB.$('gPathBtn').onclick = () => findPath();
+    KB.$('gPathA').addEventListener('keydown', (e) => { if (e.key === 'Enter') findPath(); });
+    KB.$('gPathB').addEventListener('keydown', (e) => { if (e.key === 'Enter') findPath(); });
+    KB.$('gExport').onclick = () => exportSvg();
+  }
+
+  // ---------- 路径查询 (BFS 无向最短关系路径) ----------
+  function findPath() {
+    const qa = KB.$('gPathA').value.trim().toLowerCase();
+    const qb = KB.$('gPathB').value.trim().toLowerCase();
+    const res = KB.$('gPathResult');
+    const nodesAll = curGraph ? curGraph.nodes : (KB.data.graph ? KB.data.graph.nodes : []);
+    // 匹配节点: 优先 id/标签精确 → id 前缀 → 包含
+    const match = (q) => {
+      if (!q) return null;
+      const ql = q.toLowerCase();
+      let n = nodesAll.find(n => n.id.toLowerCase() === ql) || nodesAll.find(n => (n.label || '').toLowerCase() === ql);
+      if (n) return n;
+      n = nodesAll.find(n => n.id.toLowerCase().startsWith(ql));
+      if (n) return n;
+      return nodesAll.find(n => (n.label || '').toLowerCase().startsWith(ql)
+        || (n.label || '').toLowerCase().includes(ql) || n.id.toLowerCase().includes(ql)) || null;
+    };
+    const na = match(qa), nb = match(qb);
+    if (!na || !nb) {
+      res.innerHTML = `<div class="gp-none">未找到起点或终点节点</div>`;
+      return;
+    }
+    // BFS 无向图
+    const adj = new Map();
+    (curGraph ? curGraph.links : KB.data.graph.links).forEach(l => {
+      const s = typeof l.source === 'object' ? l.source.id : l.source;
+      const t = typeof l.target === 'object' ? l.target.id : l.target;
+      if (!adj.has(s)) adj.set(s, []);
+      if (!adj.has(t)) adj.set(t, []);
+      adj.get(s).push(t);
+      adj.get(t).push(s);
+    });
+    // BFS
+    const prev = new Map();
+    const visited = new Set([na.id]);
+    const queue = [na.id];
+    while (queue.length) {
+      const cur = queue.shift();
+      if (cur === nb.id) break;
+      for (const nx of (adj.get(cur) || [])) {
+        if (!visited.has(nx)) {
+          visited.add(nx);
+          prev.set(nx, cur);
+          queue.push(nx);
+        }
+      }
+    }
+    if (!prev.has(nb.id) && na.id !== nb.id) {
+      res.innerHTML = `<div class="gp-none">两点之间无关系路径</div>`;
+      return;
+    }
+    // 重建路径
+    const path = [];
+    let cur = nb.id;
+    while (cur !== undefined) { path.unshift(cur); if (cur === na.id) break; cur = prev.get(cur); }
+    // 展示
+    const labels = new Map(nodesAll.map(n => [n.id, n.label]));
+    res.innerHTML = path.map((id, i) =>
+      `<span class="gp-node" data-gn="${KB.esc(id)}">${KB.esc(labels.get(id) || id)}</span>` +
+      (i < path.length - 1 ? '<span class="gp-arrow">→</span>' : '')).join('');
+    res.querySelectorAll('.gp-node').forEach(el => el.addEventListener('click', () => {
+      highlightPath([el.dataset.gn], []);
+    }));
+    highlightPath(path, edgesOnPath(path, curGraph ? curGraph.links : KB.data.graph.links));
+    // 若路径较短则自动放大定位
+    const first = nodeG ? nodeG.querySelector('.gnode') : null;
+  }
+
+  function edgesOnPath(pathIds, links) {
+    const set = new Set(pathIds);
+    return links.filter(l => {
+      const s = typeof l.source === 'object' ? l.source.id : l.source;
+      const t = typeof l.target === 'object' ? l.target.id : l.target;
+      return set.has(s) && set.has(t);
+    }).map(l => (typeof l.source === 'object' ? l.source.id : l.source) + '|' + (typeof l.target === 'object' ? l.target.id : l.target));
+  }
+
+  function highlightPath(nodeIds, edgeKeys) {
+    if (!nodeG) return;
+    const nset = new Set(nodeIds);
+    nodeG.querySelectorAll('.gnode').forEach(gn => {
+      gn.classList.toggle('path', nset.has(gn.__data__ && gn.__data__.id));
+    });
+    const eset = new Set(edgeKeys);
+    // link 数据里 source/target 在 forceLink 后是对象
+    const linkG = g.querySelectorAll('line');
+    linkG.forEach(ln => {
+      const d = ln.__data__;
+      if (!d) return;
+      const key = (d.source.id || d.source) + '|' + (d.target.id || d.target);
+      ln.classList.toggle('path', eset.has(key));
+    });
+  }
+
+  // ---------- 导出 SVG ----------
+  function exportSvg() {
+    if (!svg) return;
+    const clone = svg.cloneNode(true);
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    clone.setAttribute('width', svg.clientWidth || 900);
+    clone.setAttribute('height', svg.clientHeight || 600);
+    // 确保背景色
+    const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    bg.setAttribute('width', '100%');
+    bg.setAttribute('height', '100%');
+    bg.setAttribute('fill', getComputedStyle(document.documentElement).getPropertyValue('--color-paper').trim() || '#ffffff');
+    clone.insertBefore(bg, clone.firstChild);
+    const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(clone);
+    const blob = new Blob([xml], { type: 'image/svg+xml;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'kb-graph.svg';
+    a.click();
+    URL.revokeObjectURL(a.href);
   }
 
   function show() {
@@ -101,7 +221,7 @@
     g.innerHTML = '';
 
     const linkG = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-    const nodeG = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    nodeG = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     g.appendChild(linkG);
     g.appendChild(nodeG);
 

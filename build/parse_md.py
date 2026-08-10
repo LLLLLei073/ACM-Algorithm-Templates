@@ -132,6 +132,8 @@ def parse_all(base_dir):
         '集训知识点总汇.md',
         '2026省赛算法汇总.md',
         '杭电多校5知识点汇总.md',
+        '杭电多校6_牛客7知识点汇总.md',
+        'CF-Round1115_1116知识点汇总.md',
     ]
     problems = []
     concepts = []

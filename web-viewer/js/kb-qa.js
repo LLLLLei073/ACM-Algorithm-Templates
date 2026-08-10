@@ -9,6 +9,8 @@
   const PREFER_EMBED = ['bge-m3', 'nomic-embed-text', 'qwen', 'llama3'];
   let CHAT_MODEL = 'qwen2.5:7b';
   let EMBED_MODEL = 'bge-m3';
+  let chatHistory = [];               // 多轮对话上下文 [{role, content}]
+  const MAX_HISTORY = 6;              // 保留最近 N 轮
 
   const SYSTEM_PROMPT = `你是一个 ACM/ICPC 算法竞赛助手，精通 C++ 竞赛编程。
 你的知识来源是用户提供的算法模板库（C++ 代码 + 中文注释 + 元数据）。
@@ -51,7 +53,23 @@
     KB.on('ollama', (o) => {
       selectModels(o.models || []);
       updateStatus();
+      populateModelSelect();
     });
+
+    // 模型选择
+    const modelSel = KB.$('qaModel');
+    modelSel.addEventListener('change', () => {
+      CHAT_MODEL = modelSel.value || (KB.ollama.models || [])[0] || 'qwen2.5:7b';
+      KB.store.set('qaModel', modelSel.value);
+      updateStatus();
+    });
+    // 清空上下文
+    KB.$('qaClearCtx').onclick = () => {
+      chatHistory = [];
+      const note = KB.$('qaNote');
+      note.innerHTML = '对话上下文已清空';
+      setTimeout(updateStatus, 1500);
+    };
 
     // 滚动监听: 用户上滑 → 立即脱离跟随; 下滑到底 → 恢复跟随
     const thread = KB.$('qaThread');
@@ -100,16 +118,26 @@
 
   function selectModels(models) {
     if (!models || !models.length) return;
+    const saved = KB.store.get('qaModel', '');
     // 选择聊天模型
     const chatPick = models.find(m => PREFER_CHAT.some(p => m.includes(p)))
       || models.find(m => /qwen|llama|deepseek|gemma|mistral/.test(m))
       || models[0];
-    if (chatPick) CHAT_MODEL = chatPick;
+    CHAT_MODEL = saved && models.includes(saved) ? saved : (chatPick || models[0]);
     // 选择嵌入模型
     const embedPick = models.find(m => PREFER_EMBED.some(p => m.includes(p) && !/chat|instruct|vision/.test(m)))
       || models.find(m => /embed|bge|text-embedding/.test(m))
       || chatPick;
     EMBED_MODEL = embedPick || CHAT_MODEL;
+  }
+
+  function populateModelSelect() {
+    const sel = KB.$('qaModel');
+    const models = KB.ollama.models || [];
+    const saved = KB.store.get('qaModel', '');
+    sel.innerHTML = '<option value="">自动选择</option>' +
+      models.map(m => `<option value="${KB.esc(m)}">${KB.esc(m)}</option>`).join('');
+    sel.value = models.includes(saved) ? saved : '';
   }
 
   function focus() { KB.$('qaText').focus(); }
@@ -165,6 +193,9 @@
     try {
       const context = buildContext(retrieved.slice(0, 4));
       const answer = await chat(q, context, bot);
+      chatHistory.push({ role: 'user', content: q });
+      chatHistory.push({ role: 'assistant', content: answer });
+      if (chatHistory.length > MAX_HISTORY) chatHistory.splice(0, chatHistory.length - MAX_HISTORY);
       setBotText(bot, answer, false);
       addSourcesToLast(sources);
     } catch (e) {
@@ -209,6 +240,13 @@
   }
 
   async function chat(q, context, botEl) {
+    // 组装多轮上下文: 最近 N 轮历史 + 当前检索上下文
+    const historyMsgs = chatHistory.map(h => ({ role: h.role, content: h.content }));
+    const messages = [
+      { role: 'system', content: SYSTEM_PROMPT },
+      ...historyMsgs.slice(-MAX_HISTORY),
+      { role: 'user', content: context + '\n\n用户问题: ' + q },
+    ];
     const resp = await fetch(OLLAMA_URL + '/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -216,10 +254,7 @@
         model: CHAT_MODEL,
         stream: true,
         think: false,
-        messages: [
-          { role: 'system', content: SYSTEM_PROMPT },
-          { role: 'user', content: context + '\n\n用户问题: ' + q },
-        ],
+        messages,
       }),
     });
     if (!resp.ok) {
@@ -263,7 +298,12 @@
     const inner = KB.$('qaInner');
     const div = document.createElement('div');
     div.className = 'msg bot';
-    div.innerHTML = `<div class="avatar">Λ</div><div class="bubble">${KB.esc(text)}</div>`;
+    div.innerHTML = `<div class="avatar">Λ</div><div class="bubble">${KB.esc(text)}<button type="button" class="qa-copy-ans" title="复制回答">⧉</button></div>`;
+    div.querySelector('.qa-copy-ans').addEventListener('click', (e) => {
+      e.stopPropagation();
+      const md = div._markdown || div.querySelector('.bubble').textContent;
+      copyText(md, e.currentTarget);
+    });
     inner.appendChild(div);
     scrollBottom();
     return div;
@@ -271,14 +311,42 @@
 
   function setBotText(botEl, text, streaming) {
     const bubble = botEl.querySelector('.bubble');
+    botEl._markdown = text;
     bubble.innerHTML = renderMarkdown(text);
+    // 复制按钮
+    if (!bubble.querySelector('.qa-copy-ans')) {
+      const cb = document.createElement('button');
+      cb.type = 'button';
+      cb.className = 'qa-copy-ans';
+      cb.title = '复制回答';
+      cb.textContent = '⧉';
+      cb.addEventListener('click', (e) => {
+        e.stopPropagation();
+        copyText(botEl._markdown || bubble.textContent, cb);
+      });
+      bubble.appendChild(cb);
+    }
     if (streaming) {
       const cur = document.createElement('span');
       cur.className = 'qa-cursor';
       cur.textContent = '▌';
       bubble.appendChild(cur);
+    } else {
+      // 回答完成后对代码块语法高亮
+      bubble.querySelectorAll('pre code').forEach(el => { if (typeof HL !== 'undefined') HL.highlight(el); });
     }
     scrollBottom();
+  }
+
+  function copyText(text, btn) {
+    navigator.clipboard.writeText(text).then(() => {
+      btn.textContent = '✓';
+      btn.classList.add('ok');
+      setTimeout(() => { btn.textContent = '⧉'; btn.classList.remove('ok'); }, 1200);
+    }).catch(() => {
+      btn.textContent = '!';
+      setTimeout(() => { btn.textContent = '⧉'; }, 1200);
+    });
   }
 
   function renderMarkdown(text) {

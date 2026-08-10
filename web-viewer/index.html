@@ -10,6 +10,8 @@
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="css/kb.css">
 <link rel="stylesheet" href="lib/katex/katex.min.css">
+<meta name="theme-color" content="#0d9488">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 </head>
 <body>
 
@@ -28,6 +30,9 @@
     <button class="tab" data-tab="wiki">Wiki 文档</button>
   </nav>
   <span class="spacer"></span>
+  <button type="button" class="top-btn mobile-nav-btn" id="mobileNavBtn" title="菜单" aria-label="菜单">☰</button>
+  <button type="button" class="top-btn" id="installBtn" title="安装为应用" style="display:none">↓</button>
+  <button type="button" class="top-btn" id="themeBtn" title="切换主题" aria-label="切换主题">🌙</button>
   <span class="ollama-status" id="ollamaStatus" title="本地大模型状态（AI 问答需要 Ollama）">
     <span class="dot"></span><span id="ollamaText">检测 Ollama…</span>
   </span>
@@ -60,10 +65,14 @@
         <span class="crumb" id="crumb">全部模板</span>
         <span class="count" id="count"></span>
         <span class="spacer"></span>
+        <button type="button" id="cmpClear">取消对比</button>
+        <button type="button" id="cmpBtn" disabled>对比 (0)</button>
+        <button type="button" id="favBtn" class="fav-btn" title="收藏夹">★ 收藏 (<span id="favCount">0</span>)</button>
         <button type="button" id="expandAll">全部展开</button>
         <button type="button" id="collapseAll">全部收起</button>
       </div>
       <div class="gallery" id="gallery"></div>
+      <div class="cmp-panel" id="cmpPanel" hidden></div>
     </div>
   </section>
 
@@ -83,8 +92,13 @@
         <button class="qchip">博弈题有什么套路？</button>
       </div>
       <div class="qa-info">
-        基于本库 69 个模板做检索增强生成。<br>需要 <b>Ollama</b> 提供本地模型。未启动时自动降级为关键词检索。
+        基于本库 73 个模板做检索增强生成。<br>需要 <b>Ollama</b> 提供本地模型。未启动时自动降级为关键词检索。
       </div>
+      <div class="qa-lbl" style="margin-top:4px">回答模型</div>
+      <select class="qa-model" id="qaModel" title="选择 Ollama 模型">
+        <option value="">自动选择</option>
+      </select>
+      <button type="button" class="icon-btn" id="qaClearCtx">清空对话上下文</button>
     </aside>
     <div class="content qa-content">
       <div class="qa-thread" id="qaThread">
@@ -138,6 +152,12 @@
         <div class="lg"><span class="shape" style="background:var(--gtype-problem)"></span> 比赛题</div>
       </div>
       <button type="button" class="icon-btn" id="gReset">重置布局</button>
+      <h4>路径查询</h4>
+      <input class="gsearch" id="gPathA" type="search" placeholder="起点 如 线段树" autocomplete="off">
+      <input class="gsearch" id="gPathB" type="search" placeholder="终点 如 2-SAT" autocomplete="off">
+      <button type="button" class="icon-btn" id="gPathBtn">查路径</button>
+      <div class="gpath-result" id="gPathResult"></div>
+      <button type="button" class="icon-btn" id="gExport">导出图片 (SVG)</button>
     </aside>
     <div class="graph-main">
       <svg id="graphSvg"></svg>
@@ -158,6 +178,14 @@
 
 <div class="hint"><kbd>/</kbd> 搜索 · <kbd>j</kbd><kbd>k</kbd> 移动 · <kbd>Enter</kbd> 展开 · <kbd>Esc</kbd> 清除</div>
 
+<!-- 命令面板 -->
+<div class="pal-overlay" id="palOverlay" hidden>
+  <div class="pal-box" role="dialog" aria-label="命令面板">
+    <input id="palInput" type="search" placeholder="输入命令或搜索模板…  (↑↓ 选择 · Enter 执行 · Esc 关闭)" autocomplete="off">
+    <div class="pal-list" id="palList"></div>
+  </div>
+</div>
+
 <script src="kb-data.js"></script>
 <script src="lib/flexsearch.min.js"></script>
 <script src="lib/d3.min.js"></script>
@@ -166,10 +194,33 @@
 <script src="js/kb-core.js"></script>
 <script src="js/highlight.js"></script>
 <script src="js/kb-search.js"></script>
+<script src="js/kb-palette.js"></script>
 <script src="js/kb-browser.js"></script>
 <script src="js/kb-graph.js"></script>
 <script src="js/kb-wiki.js"></script>
 <script src="js/kb-qa.js"></script>
-<script>window.addEventListener('DOMContentLoaded', () => KB.init());</script>
+<script>window.addEventListener('DOMContentLoaded', () => KB.init());
+
+// PWA: manifest + Service Worker (仅在 http/https 环境生效, file:// 不支持)
+if (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
+  const lk = document.createElement('link');
+  lk.rel = 'manifest'; lk.href = 'manifest.webmanifest';
+  document.head.appendChild(lk);
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    });
+  }
+}
+
+// 安装提示
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  const btn = document.getElementById('installBtn');
+  if (btn) btn.style.display = '';
+});
+</script>
 </body>
 </html>

@@ -238,6 +238,41 @@ def extract_code_comments(code):
     return ' '.join(c.strip() for c in comments if c.strip())
 
 
+def quality_score(fields, applications, code):
+    """模板质量评分 (0-5 星)。"""
+    score = 0
+    detail = {}
+    # 描述
+    if fields.get('description') and len(fields['description']) > 10:
+        score += 1; detail['description'] = True
+    else:
+        detail['description'] = False
+    # 复杂度
+    if fields.get('complexity_raw'):
+        score += 1; detail['complexity'] = True
+    else:
+        detail['complexity'] = False
+    # 前提条件
+    if len(fields.get('prerequisites', [])) >= 1:
+        score += 1; detail['prerequisites'] = True
+    else:
+        detail['prerequisites'] = False
+    # 用途/多用途
+    if len(fields.get('useCases', [])) >= 1:
+        score += 1; detail['useCases'] = True
+    else:
+        detail['useCases'] = False
+    # 应用示例
+    if applications:
+        score += 1; detail['applications'] = True
+    else:
+        detail['applications'] = False
+    # 额外: 注释覆盖率高
+    if 'comments' in fields and len(fields.get('comments', '')) > 500:
+        detail['richComments'] = True
+    return score, detail
+
+
 def parse_cpp(file_path, category):
     """解析单个 .cpp 文件。"""
     with open(file_path, 'r', encoding='utf-8', errors='replace') as f:
@@ -268,6 +303,9 @@ def parse_cpp(file_path, category):
 
     is_contest = bool(re.match(r'^(26|H\d|N\d)', file_name))
 
+    # 质量评分
+    q, qDetail = quality_score(fields, applications, code)
+
     return {
         'id': file_name.rsplit('.cpp', 1)[0],
         'fileName': file_name,
@@ -286,6 +324,8 @@ def parse_cpp(file_path, category):
         'isDraft': detect_status(header or '', code) != 'completed',
         'applications': applications,
         'related': [],
+        'quality': q,
+        'qualityDetail': qDetail,
         'code': code,
         'comments': extract_code_comments(code),
         'part': 'solution' if is_contest else 'algo',
