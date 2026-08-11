@@ -1,13 +1,13 @@
 {
  "version": "1.0",
- "builtAt": "2026-08-10T13:48:59",
+ "builtAt": "2026-08-11T17:18:21",
  "stats": {
-  "templates": 73,
+  "templates": 74,
   "categories": 5,
-  "problems": 48,
+  "problems": 60,
   "concepts": 79,
-  "graphNodes": 291,
-  "graphLinks": 261
+  "graphNodes": 304,
+  "graphLinks": 263
  },
  "categories": {
   "数据结构": {
@@ -486,6 +486,50 @@
    "compileOk": null
   },
   {
+   "id": "带符号带权并查集模板，和约束x_i+x_j=2c",
+   "fileName": "带符号带权并查集模板，和约束x_i+x_j=2c.cpp",
+   "filePath": "D:/Desktop/xl's mumumumuban/数据结构/带符号带权并查集模板，和约束x_i+x_j=2c.cpp",
+   "category": "数据结构",
+   "categoryCode": "ds",
+   "title": "带符号带权并查集 — 求解\"和约束\"方程组 x_i + x_j = 2c（在线一致性判定）",
+   "fullName": "带符号带权并查集 — 求解\"和约束\"方程组 x_i + x_j = 2c（在线一致性判定）",
+   "description": "问题背景（杭电多校7 K 题 今晚吃电脑配件）： n 个实数变量 x_1..x_n（可为负），逐个给出测量 x_i + x_j = 2c， 判断该测量与之前被保留的测量是否可同时成立（存在一组实数解）； 成立则保留（加入约束），否则丢弃。 与\"差约束\"带权并查集（x_i - x_j = d，见 数据结构/并查集模板 WeightedDSU）不同， 这里是\"和约束\"，合并时带符号系数 s ∈ {+1,-1}： 维护 val[x] = s[x] * val[根] + off[x]。 精度处理：因所有约束 RHS 恒为偶数(2c)、系数 ±1，各根的值恒为整数或半整数， 故存 t = 2·val（恒整数，ll 足够），比较全部用整数精确判断。",
+   "complexity": {
+    "preprocess": "",
+    "query": "",
+    "space": "",
+    "raw": ""
+   },
+   "prerequisites": [
+    "变量编号 1..n；约束 x_i + x_j = 2c（RHS 为偶数）；",
+    "实数解允许为负；每个连通分量的根值可能被约束固定，需记录。",
+    "复杂度：均摊 O(n·α(n))。"
+   ],
+   "useCases": [],
+   "indexConvention": [],
+   "tags": [
+    "并查集"
+   ],
+   "status": "completed",
+   "isDraft": false,
+   "applications": [],
+   "related": [],
+   "quality": 2,
+   "qualityDetail": {
+    "description": true,
+    "complexity": false,
+    "prerequisites": true,
+    "useCases": false,
+    "applications": false
+   },
+   "code": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\n\n/**\n * 带符号带权并查集 — 求解\"和约束\"方程组 x_i + x_j = 2c（在线一致性判定）\n *\n * 问题背景（杭电多校7 K 题 今晚吃电脑配件）：\n *   n 个实数变量 x_1..x_n（可为负），逐个给出测量 x_i + x_j = 2c，\n *   判断该测量与之前被保留的测量是否可同时成立（存在一组实数解）；\n *   成立则保留（加入约束），否则丢弃。\n *\n * 与\"差约束\"带权并查集（x_i - x_j = d，见 数据结构/并查集模板 WeightedDSU）不同，\n * 这里是\"和约束\"，合并时带符号系数 s ∈ {+1,-1}：\n *   维护 val[x] = s[x] * val[根] + off[x]。\n *\n * 精度处理：因所有约束 RHS 恒为偶数(2c)、系数 ±1，各根的值恒为整数或半整数，\n *   故存 t = 2·val（恒整数，ll 足够），比较全部用整数精确判断。\n *\n * 前提条件：\n *   - 变量编号 1..n；约束 x_i + x_j = 2c（RHS 为偶数）；\n *   - 实数解允许为负；每个连通分量的根值可能被约束固定，需记录。\n * 复杂度：均摊 O(n·α(n))。\n */\n\nstruct SignedWeightedDSU {\n    int n;\n    vector<int> fa, sgn;      // sgn[x] ∈ {+1,-1}：val[x] = sgn[x]*val[fa[x]] + off[x]\n    vector<ll> off;\n    vector<char> has;         // 根的值是否已被固定（仅对根有效）\n    vector<ll> tv;            // 固定的 t = 2*val[根]\n\n    SignedWeightedDSU(int _n) : n(_n), fa(_n + 1), sgn(_n + 1, 1), off(_n + 1, 0),\n        has(_n + 1, 0), tv(_n + 1, 0) {\n        iota(fa.begin(), fa.end(), 0);\n    }\n\n    // 返回 (根, s, b)：val[x] = s * val[根] + b；路径压缩\n    tuple<int, int, ll> find(int x) {\n        if (fa[x] == x) return {x, 1, 0};\n        auto [r, s, b] = find(fa[x]);\n        int ns = sgn[x] * s;\n        ll nb = sgn[x] * b + off[x];\n        fa[x] = r; sgn[x] = ns; off[x] = nb;\n        return {r, ns, nb};\n    }\n\n    // 加入约束 val[a] + val[b] = 2c。可同时成立则合并并返回 true；否则返回 false 且不改结构。\n    bool add(ll a, ll b, ll c) {\n        auto [ra, sa, ba] = find(a);\n        auto [rb, sb, bb] = find(b);\n        // val[a] = sa*val[ra]+ba, val[b] = sb*val[rb]+bb; 约束 sa*val[ra]+ba+sb*val[rb]+bb = 2c\n\n        if (ra == rb) {\n            if (sa + sb == 0) return (ba + bb == 2 * c); // 与根值无关\n            ll t = (2 * c - ba - bb) * ((sa + sb) > 0 ? 1 : -1); // t=2*val[ra]，±(2c-ba-bb)\n            if (!has[ra]) { has[ra] = 1; tv[ra] = t; return true; }\n            return tv[ra] == t;\n        }\n\n        // 合并：把 rb 挂到 ra。由 sb*val[rb]+bb = 2c - sa*val[ra] - ba 得\n        //   val[rb] = (-sa*sb)*val[ra] + (2c-ba-bb)*sb\n        int nsgn = -sa * sb;\n        ll noff = (2 * c - ba - bb) * sb;          // 注意这是 val 层面的偏移\n        // t 层面：tval[rb] = nsgn*tval[ra] + 2*noff\n        ll twoNoff = 2 * noff;\n\n        bool ok = true;\n        if (has[ra] && has[rb]) {\n            ok = (nsgn * tv[ra] + twoNoff == tv[rb]);\n            if (!ok) return false;\n        } else if (has[rb]) {\n            // val[ra] = (val[rb] - noff)/nsgn  =>  tv[ra] = nsgn*(tv[rb] - twoNoff)\n            has[ra] = 1;\n            tv[ra] = nsgn * (tv[rb] - twoNoff);\n        } // has[ra] 且 !has[rb]：rb 的值由关系隐含，无需存储\n        // has[ra] 与 has[rb] 均为假：根 ra 保持自由\n\n        fa[rb] = ra; sgn[rb] = nsgn; off[rb] = noff;\n        has[rb] = 0; tv[rb] = 0; // rb 不再是根，其固定值已并入关系\n        return true;\n    }\n};\n",
+   "comments": "/**\n * 带符号带权并查集 — 求解\"和约束\"方程组 x_i + x_j = 2c（在线一致性判定）\n *\n * 问题背景（杭电多校7 K 题 今晚吃电脑配件）：\n *   n 个实数变量 x_1..x_n（可为负），逐个给出测量 x_i + x_j = 2c，\n *   判断该测量与之前被保留的测量是否可同时成立（存在一组实数解）；\n *   成立则保留（加入约束），否则丢弃。\n *\n * 与\"差约束\"带权并查集（x_i - x_j = d，见 数据结构/并查集模板 WeightedDSU）不同，\n * 这里是\"和约束\"，合并时带符号系数 s ∈ {+1,-1}：\n *   维护 val[x] = s[x] * val[根] + off[x]。\n *\n * 精度处理：因所有约束 RHS 恒为偶数(2c)、系数 ±1，各根的值恒为整数或半整数，\n *   故存 t = 2·val（恒整数，ll 足够），比较全部用整数精确判断。\n *\n * 前提条件：\n *   - 变量编号 1..n；约束 x_i + x_j = 2c（RHS 为偶数）；\n *   - 实数解允许为负；每个连通分量的根值可能被约束固定，需记录。\n * 复杂度：均摊 O(n·α(n))。\n */ // sgn[x] ∈ {+1,-1}：val[x] = sgn[x]*val[fa[x]] + off[x] // 根的值是否已被固定（仅对根有效） // 固定的 t = 2*val[根] // 返回 (根, s, b)：val[x] = s * val[根] + b；路径压缩 // 加入约束 val[a] + val[b] = 2c。可同时成立则合并并返回 true；否则返回 false 且不改结构。 // val[a] = sa*val[ra]+ba, val[b] = sb*val[rb]+bb; 约束 sa*val[ra]+ba+sb*val[rb]+bb = 2c // 与根值无关 // t=2*val[ra]，±(2c-ba-bb) // 合并：把 rb 挂到 ra。由 sb*val[rb]+bb = 2c - sa*val[ra] - ba 得 //   val[rb] = (-sa*sb)*val[ra] + (2c-ba-bb)*sb // 注意这是 val 层面的偏移 // t 层面：tval[rb] = nsgn*tval[ra] + 2*noff // val[ra] = (val[rb] - noff)/nsgn  =>  tv[ra] = nsgn*(tv[rb] - twoNoff) // has[ra] 且 !has[rb]：rb 的值由关系隐含，无需存储 // has[ra] 与 has[rb] 均为假：根 ra 保持自由 // rb 不再是根，其固定值已并入关系",
+   "part": "algo",
+   "usageCount": 0,
+   "usageContests": [],
+   "compileOk": null
+  },
+  {
    "id": "并查集模板，路径压缩+按秩合并+带权并查集，均摊α(n)",
    "fileName": "并查集模板，路径压缩+按秩合并+带权并查集，均摊α(n).cpp",
    "filePath": "D:/Desktop/xl's mumumumuban/数据结构/并查集模板，路径压缩+按秩合并+带权并查集，均摊α(n).cpp",
@@ -788,9 +832,10 @@
    "code": "﻿#include <bits/stdc++.h>\nusing namespace std;\n\n/**\n * ⚠ 同算法多用途: 本模板基于 Tarjan SCC(见 Tarjan算法 文件)实现，2-SAT 是 Tarjan SCC 的一种应用。\n * 2-SAT 模板 (2-Satisfiability)\n * 判断布尔变量约束是否有解\n * 建图: 每个变量 x 拆成两个点 (x 和 x+n)\n *   合取范式 (a ∨ b): 连边 ¬a->b, ¬b->a\n * 用 Tarjan SCC 判强连通分量: 若 x 与 ¬x 在同一 SCC 中则无解\n * 时间复杂度: O(N + E)\n * 参考题目: HDU3062\n * 前提条件：\n *   - 变量编号 1..n，拆成 2n 个节点；\n *   - 有解 ⟺ x 与 ¬x 不在同一 SCC（基于 Tarjan SCC）；\n *   - 适用于布尔变量的逻辑约束可满足性判定。\n*/\n\nstruct TwoSATState {\n    int n, timer, sccCnt;\n    vector<vector<int>> adj;\n    vector<int> dfn, low, belong;\n    vector<bool> instk;\n    stack<int> st;\n};\n\nvoid twoSatInit(TwoSATState& g, int n) {\n    g.n = n; g.timer = 0; g.sccCnt = 0;\n    g.adj.assign(2 * n + 1, {});\n    g.dfn.assign(2 * n + 1, 0);\n    g.low.assign(2 * n + 1, 0);\n    g.belong.assign(2 * n + 1, 0);\n    g.instk.assign(2 * n + 1, false);\n    while (!g.st.empty()) g.st.pop();\n}\n\nint twoSatNotVar(TwoSATState& g, int x) {\n    return x > g.n ? x - g.n : x + g.n;\n}\n\n// 添加约束 (a = valA) ∨ (b = valB)\n// val 为 1 表示 true, 0 表示 false\nvoid twoSatAddClause(TwoSATState& g, int a, bool valA, int b, bool valB) {\n    // 变量编码: true -> i, false -> i+n\n    a = valA ? a : a + g.n;\n    b = valB ? b : b + g.n;\n    // ¬a -> b\n    g.adj[twoSatNotVar(g, a)].push_back(b);\n    // ¬b -> a\n    g.adj[twoSatNotVar(g, b)].push_back(a);\n}\n\n// 强制 a (即 ¬a -> a)\nvoid twoSatSetTrue(TwoSATState& g, int a) {\n    g.adj[twoSatNotVar(g, a)].push_back(a);\n}\n\n// a 和 b 不能同时为真 (即 ¬a ∨ ¬b)\nvoid twoSatAddNAND(TwoSATState& g, int a, int b) {\n    twoSatAddClause(g, a, 0, b, 0);\n}\n\nvoid twoSatDfs(TwoSATState& g, int u) {\n    g.dfn[u] = g.low[u] = ++g.timer;\n    g.st.push(u); g.instk[u] = true;\n    for (int v : g.adj[u]) {\n        if (!g.dfn[v]) {\n            twoSatDfs(g, v);\n            g.low[u] = min(g.low[u], g.low[v]);\n        } else if (g.instk[v]) {\n            g.low[u] = min(g.low[u], g.dfn[v]);\n        }\n    }\n    if (g.dfn[u] == g.low[u]) {\n        g.sccCnt++;\n        int v;\n        do {\n            v = g.st.top(); g.st.pop();\n            g.instk[v] = false;\n            g.belong[v] = g.sccCnt;\n        } while (v != u);\n    }\n}\n\n// 返回是否有解\nbool twoSatSolve(TwoSATState& g) {\n    for (int i = 1; i <= 2 * g.n; i++)\n        if (!g.dfn[i]) twoSatDfs(g, i);\n    for (int i = 1; i <= g.n; i++)\n        if (g.belong[i] == g.belong[i + g.n])\n            return false; // 无解\n    return true;\n}\n\n// 获取一组可行赋值 (solve() 返回 true 后才可调用)\nvector<bool> twoSatGetAssignment(TwoSATState& g) {\n    vector<bool> res(g.n + 1);\n    for (int i = 1; i <= g.n; i++)\n        res[i] = g.belong[i] < g.belong[i + g.n]; // 选拓扑序大的(SCC编号小的)\n    return res;\n}\n\n// 使用示例:\n// TwoSATState sat; twoSatInit(sat, 5);  // 5个变量\n// twoSatAddClause(sat, 1, 1, 2, 0);  // x1=true 或 x2=false\n// twoSatAddClause(sat, 2, 1, 3, 1);  // x2=true 或 x3=true\n// if (twoSatSolve(sat)) {\n//     auto ans = twoSatGetAssignment(sat);\n// }\n",
    "comments": "/**\n * ⚠ 同算法多用途: 本模板基于 Tarjan SCC(见 Tarjan算法 文件)实现，2-SAT 是 Tarjan SCC 的一种应用。\n * 2-SAT 模板 (2-Satisfiability)\n * 判断布尔变量约束是否有解\n * 建图: 每个变量 x 拆成两个点 (x 和 x+n)\n *   合取范式 (a ∨ b): 连边 ¬a->b, ¬b->a\n * 用 Tarjan SCC 判强连通分量: 若 x 与 ¬x 在同一 SCC 中则无解\n * 时间复杂度: O(N + E)\n * 参考题目: HDU3062\n * 前提条件：\n *   - 变量编号 1..n，拆成 2n 个节点；\n *   - 有解 ⟺ x 与 ¬x 不在同一 SCC（基于 Tarjan SCC）；\n *   - 适用于布尔变量的逻辑约束可满足性判定。\n*/ // 添加约束 (a = valA) ∨ (b = valB) // val 为 1 表示 true, 0 表示 false // 变量编码: true -> i, false -> i+n // ¬a -> b // ¬b -> a // 强制 a (即 ¬a -> a) // a 和 b 不能同时为真 (即 ¬a ∨ ¬b) // 返回是否有解 // 无解 // 获取一组可行赋值 (solve() 返回 true 后才可调用) // 选拓扑序大的(SCC编号小的) // 使用示例: // TwoSATState sat; twoSatInit(sat, 5);  // 5个变量 // twoSatAddClause(sat, 1, 1, 2, 0);  // x1=true 或 x2=false // twoSatAddClause(sat, 2, 1, 3, 1);  // x2=true 或 x3=true // if (twoSatSolve(sat)) { //     auto ans = twoSatGetAssignment(sat); // }",
    "part": "algo",
-   "usageCount": 1,
+   "usageCount": 2,
    "usageContests": [
-    "杭电多校6_牛客7知识点汇总"
+    "杭电多校6_牛客7知识点汇总",
+    "杭电多校7知识点汇总"
    ],
    "compileOk": null
   },
@@ -878,9 +923,10 @@
    "code": "﻿#include <bits/stdc++.h>\nusing namespace std;\n\n/**\n * ⚠ 同算法多用途: 与 Tarjan SCC 功能等价(另一种实现，两次DFS+反图)，SCC 缩点后做 DAG DP。Kahn 拓扑序部分见 拓扑排序模板。\n * Kosaraju 算法 - 求有向图强连通分量 (SCC)\n * 思路:\n *   1. 对原图 DFS，记录出栈顺序 (post-order)\n *   2. 逆序遍历出栈顺序，在反图上 DFS，每次遍历到的节点属于同一个 SCC\n * 时间复杂度: O(n + m)\n *\n * 与 Tarjan 对比: Kosaraju 需要两次 DFS + 反图，常数略大\n *   但逻辑更直观，容易理解和实现\n * 前提条件：\n *   - 只适用于有向图；\n *   - 需同时维护原图 adj 与反图 radj；\n *   - 两次 DFS：原图求出栈序，反图按逆序求 SCC；\n *   - 缩点后 DAG 上 DP 需先算好入度（拓扑序）。\n*/\n\n// ==============================================\n// 版本1: 仅求 SCC 个数和每个节点所属分量\n// ==============================================\nstruct KosarajuState {\n    int n;\n    vector<vector<int>> adj, radj; // 原图和反图\n    vector<int> comp;  // comp[i] = 节点 i 所属的 SCC 编号\n    vector<bool> vis;\n    vector<int> order; // dfs 出栈序\n};\n\nvoid kosarajuInit(KosarajuState& g, int n) {\n    g.n = n;\n    g.adj.assign(n + 1, {});\n    g.radj.assign(n + 1, {});\n    g.comp.assign(n + 1, 0);\n    g.vis.assign(n + 1, false);\n    g.order.clear();\n}\n\nvoid kosarajuAddEdge(KosarajuState& g, int u, int v) {\n    g.adj[u].push_back(v);\n    g.radj[v].push_back(u); // 反图\n}\n\n// 第一次 DFS: 在原图上求拓扑序\nvoid kosarajuDfs1(KosarajuState& g, int u) {\n    g.vis[u] = true;\n    for (int v : g.adj[u])\n        if (!g.vis[v]) kosarajuDfs1(g, v);\n    g.order.push_back(u); // 出栈时记录\n}\n\n// 第二次 DFS: 在反图上标记 SCC\nvoid kosarajuDfs2(KosarajuState& g, int u, int sccId) {\n    g.comp[u] = sccId;\n    for (int v : g.radj[u])\n        if (!g.comp[v]) kosarajuDfs2(g, v, sccId);\n}\n\n// 返回 SCC 个数\nint kosarajuSolve(KosarajuState& g) {\n    // Step 1\n    for (int i = 1; i <= g.n; i++)\n        if (!g.vis[i]) kosarajuDfs1(g, i);\n\n    // Step 2: 逆序遍历\n    int sccCnt = 0;\n    for (int i = g.n - 1; i >= 0; i--) {\n        int u = g.order[i];\n        if (!g.comp[u]) kosarajuDfs2(g, u, ++sccCnt);\n    }\n    return sccCnt;\n}\n\n// 判断整个图是否强连通\nbool kosarajuIsStronglyConnected(KosarajuState& g) {\n    int cnt = kosarajuSolve(g);\n    return cnt == 1;\n}\n\n// ==============================================\n// 版本2: SCC 缩点 + DAG 最长路 DP\n// 先求 SCC，将每个 SCC 缩成一个点，在新 DAG 上 DP\n// ==============================================\nstruct KosarajuShrinkState {\n    int n;\n    vector<vector<int>> adj, radj;\n    vector<int> comp, w; // w: 每个节点的点权\n    vector<bool> vis;\n    vector<int> order;\n};\n\nvoid kosarajuShrinkInit(KosarajuShrinkState& g, int n) {\n    g.n = n;\n    g.adj.assign(n + 1, {});\n    g.radj.assign(n + 1, {});\n    g.comp.assign(n + 1, 0);\n    g.w.assign(n + 1, 0);\n    g.vis.assign(n + 1, false);\n    g.order.clear();\n}\n\nvoid kosarajuShrinkAddEdge(KosarajuShrinkState& g, int u, int v) {\n    g.adj[u].push_back(v);\n    g.radj[v].push_back(u);\n}\n\nvoid kosarajuShrinkDfs1(KosarajuShrinkState& g, int u) {\n    g.vis[u] = true;\n    for (int v : g.adj[u])\n        if (!g.vis[v]) kosarajuShrinkDfs1(g, v);\n    g.order.push_back(u);\n}\n\nvoid kosarajuShrinkDfs2(KosarajuShrinkState& g, int u, int sccId) {\n    g.comp[u] = sccId;\n    for (int v : g.radj[u])\n        if (!g.comp[v]) kosarajuShrinkDfs2(g, v, sccId);\n}\n\n// 返回 SCC 个数，comp 存储每个节点的 SCC 编号\nint kosarajuShrinkSolve(KosarajuShrinkState& g) {\n    for (int i = 1; i <= g.n; i++)\n        if (!g.vis[i]) kosarajuShrinkDfs1(g, i);\n\n    int sccCnt = 0;\n    for (int i = g.n - 1; i >= 0; i--) {\n        int u = g.order[i];\n        if (!g.comp[u]) kosarajuShrinkDfs2(g, u, ++sccCnt);\n    }\n    return sccCnt;\n}\n\n// DAG 缩点后的 DP (求最长路/最大权值)\n// compW[sccId] = SCC内所有节点的权值之和\nvector<int> kosarajuShrinkShrinkAndDP(KosarajuShrinkState& g) {\n    int sccCnt = kosarajuShrinkSolve(g);\n\n    // compW[i] = 第 i 个 SCC 的总权值\n    vector<int> compW(sccCnt + 1, 0);\n    for (int i = 1; i <= g.n; i++)\n        compW[g.comp[i]] += g.w[i];\n\n    // 建 DAG: 对每条原图的边，若两端不在同一 SCC 则连边\n    vector<vector<int>> dag(sccCnt + 1);\n    vector<int> indeg(sccCnt + 1, 0);\n    set<pair<int, int>> added; // 去重 (可能有多条边连接同一对 SCC)\n\n    for (int u = 1; u <= g.n; u++) {\n        for (int v : g.adj[u]) {\n            if (g.comp[u] != g.comp[v] &&\n                !added.count({g.comp[u], g.comp[v]})) {\n                dag[g.comp[u]].push_back(g.comp[v]);\n                indeg[g.comp[v]]++;\n                added.insert({g.comp[u], g.comp[v]});\n            }\n        }\n    }\n\n    // 拓扑序 DP\n    vector<int> dp = compW;\n    queue<int> q;\n    for (int i = 1; i <= sccCnt; i++)\n        if (indeg[i] == 0) q.push(i);\n\n    while (!q.empty()) {\n        int u = q.front(); q.pop();\n        for (int v : dag[u]) {\n            dp[v] = max(dp[v], dp[u] + compW[v]);\n            if (--indeg[v] == 0) q.push(v);\n        }\n    }\n\n    return dp; // dp[i] = 以 SCC i 结尾的最大路径权值和\n}\n",
    "comments": "/**\n * ⚠ 同算法多用途: 与 Tarjan SCC 功能等价(另一种实现，两次DFS+反图)，SCC 缩点后做 DAG DP。Kahn 拓扑序部分见 拓扑排序模板。\n * Kosaraju 算法 - 求有向图强连通分量 (SCC)\n * 思路:\n *   1. 对原图 DFS，记录出栈顺序 (post-order)\n *   2. 逆序遍历出栈顺序，在反图上 DFS，每次遍历到的节点属于同一个 SCC\n * 时间复杂度: O(n + m)\n *\n * 与 Tarjan 对比: Kosaraju 需要两次 DFS + 反图，常数略大\n *   但逻辑更直观，容易理解和实现\n * 前提条件：\n *   - 只适用于有向图；\n *   - 需同时维护原图 adj 与反图 radj；\n *   - 两次 DFS：原图求出栈序，反图按逆序求 SCC；\n *   - 缩点后 DAG 上 DP 需先算好入度（拓扑序）。\n*/ // ============================================== // 版本1: 仅求 SCC 个数和每个节点所属分量 // ============================================== // 原图和反图 // comp[i] = 节点 i 所属的 SCC 编号 // dfs 出栈序 // 反图 // 第一次 DFS: 在原图上求拓扑序 // 出栈时记录 // 第二次 DFS: 在反图上标记 SCC // 返回 SCC 个数 // Step 1 // Step 2: 逆序遍历 // 判断整个图是否强连通 // ============================================== // 版本2: SCC 缩点 + DAG 最长路 DP // 先求 SCC，将每个 SCC 缩成一个点，在新 DAG 上 DP // ============================================== // w: 每个节点的点权 // 返回 SCC 个数，comp 存储每个节点的 SCC 编号 // DAG 缩点后的 DP (求最长路/最大权值) // compW[sccId] = SCC内所有节点的权值之和 // compW[i] = 第 i 个 SCC 的总权值 // 建 DAG: 对每条原图的边，若两端不在同一 SCC 则连边 // 去重 (可能有多条边连接同一对 SCC) // 拓扑序 DP // dp[i] = 以 SCC i 结尾的最大路径权值和",
    "part": "algo",
-   "usageCount": 1,
+   "usageCount": 2,
    "usageContests": [
-    "杭电多校6_牛客7知识点汇总"
+    "杭电多校6_牛客7知识点汇总",
+    "杭电多校7知识点汇总"
    ],
    "compileOk": null
   },
@@ -1591,9 +1637,10 @@
    "code": "﻿#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\n\n/**\n * =========================================================\n * 后缀自动机 (Suffix Automaton, SAM)\n * ---------------------------------------------------------\n * 用途:\n *  1. 子串统计\n *     - 本质不同子串个数 = Σ_{状态 i>=1} (len[i] - len[link[i]])\n *     - 每个子串在原串中的出现次数 = 其所在状态的 endpos 集合大小\n *  2. endpos 集合\n *     - 每个状态代表的所有子串具有完全相同的 endpos 集合\n *     - 通过 parent 树 (link) 按 len 降序累计 cnt, 得到每个状态的出现次数\n *     - 也可维护 endpos 中的最大/最小位置, 用于区间覆盖类问题\n *  3. 最长公共子串\n *     - 对另一个串 T 在 SAM 上跑匹配, 维护当前最长匹配长度\n *  4. 不同子串计数 / 第 k 小子串 / 最小表示法 / 本质不同回文分析 等\n *\n * 构造复杂度: O(n * 字符集大小) 时间与空间。\n * 若字符集很大, 可将转移改为 unordered_map。\n *\n * 实现说明: 用 vector<array<int,26>> 存转移, 初始化 fill(-1) 表示无转移,\n *           避免原先 vector<SAMNode> 中 resize(2n) 与 push_back 混用导致\n *           的重复分配, 以及 SAMNode 内含 next[26] 整块拷贝克隆的隐患。\n * =========================================================\n * 前提条件：\n *   - 默认小写 26 字符集（next[26] / ch-'a' 可改）；\n *   - 状态数约 2n-1，空间 O(n·字符集)；\n *   - endpos 集合思想：parent 树按 len 降序累计 cnt 得每个状态出现次数。\n*/\n\n// ============ 后缀自动机 (自由函数版) ============\nvector<array<int, 26>> samNext;\nvector<int> samLen, samLink, samCnt;\nint samLast;\n\nvoid samInit() {\n    samNext.clear(); samLen.clear(); samLink.clear(); samCnt.clear();\n    samNext.push_back(array<int, 26>());\n    samNext[0].fill(-1);\n    samLen.push_back(0);\n    samLink.push_back(-1);\n    samCnt.push_back(0);\n    samLast = 0;\n}\n\nvoid samExtend(int c) {\n    int cur = samNext.size();\n    samNext.push_back(array<int, 26>());\n    samNext[cur].fill(-1);\n    samLen.push_back(samLen[samLast] + 1);\n    samLink.push_back(0);\n    samCnt.push_back(1);\n\n    int p = samLast;\n    while (p != -1 && samNext[p][c] == -1) {\n        samNext[p][c] = cur;\n        p = samLink[p];\n    }\n    if (p == -1) {\n        samLink[cur] = 0;\n    } else {\n        int q = samNext[p][c];\n        if (samLen[p] + 1 == samLen[q]) {\n            samLink[cur] = q;\n        } else {\n            int clone = samNext.size();\n            samNext.push_back(samNext[q]);\n            samLen.push_back(samLen[p] + 1);\n            samLink.push_back(samLink[q]);\n            samCnt.push_back(0);\n            while (p != -1 && samNext[p][c] == q) {\n                samNext[p][c] = clone;\n                p = samLink[p];\n            }\n            samLink[q] = samLink[cur] = clone;\n        }\n    }\n    samLast = cur;\n}\n\nvoid samBuild(const string& s) {\n    for (char ch : s) samExtend(ch - 'a');\n}\n\nlong long samCountDistinctSubstrings() {\n    long long ans = 0;\n    for (int i = 1; i < (int)samLen.size(); i++)\n        ans += samLen[i] - samLen[samLink[i]];\n    return ans;\n}\n\nvoid samBuildEndposCount() {\n    int sz = samLen.size();\n    vector<int> order(sz);\n    iota(order.begin(), order.end(), 0);\n    sort(order.begin(), order.end(),\n         [&](int a, int b) { return samLen[a] > samLen[b]; });\n    for (int v : order)\n        if (samLink[v] != -1) samCnt[samLink[v]] += samCnt[v];\n}\n\nint samLongestCommonSubstring(const string& t) {\n    int v = 0, l = 0, best = 0;\n    for (char ch : t) {\n        int c = ch - 'a';\n        while (v != -1 && samNext[v][c] == -1) {\n            v = samLink[v];\n            if (v != -1) l = samLen[v];\n        }\n        if (v == -1) { v = 0; l = 0; continue; }\n        v = samNext[v][c];\n        l++;\n        if (l > best) best = l;\n    }\n    return best;\n}\n\nbool samContains(const string& t) {\n    return samLongestCommonSubstring(t) == (int)t.size();\n}\n\n// ============ 线段树: 区间最大子段和 (附属工具, 自由函数版) ============\nstruct SegNode {\n    ll sum;\n    ll maxPref;\n    ll maxSuff;\n    ll maxSub;\n};\n\nSegNode segMerge(const SegNode& L, const SegNode& R) {\n    SegNode res;\n    res.sum = L.sum + R.sum;\n    res.maxPref = max(L.maxPref, L.sum + R.maxPref);\n    res.maxSuff = max(R.maxSuff, R.sum + L.maxSuff);\n    res.maxSub = max({L.maxSub, R.maxSub, L.maxSuff + R.maxPref});\n    return res;\n}\n\nvector<SegNode> segTree;\nint segN;\n\nvoid segBuild(int rt, int l, int r, const vector<ll>& a) {\n    if (l == r) {\n        segTree[rt] = {a[l], max(0LL, a[l]), max(0LL, a[l]), max(0LL, a[l])};\n        return;\n    }\n    int mid = (l + r) / 2;\n    segBuild(rt * 2, l, mid, a);\n    segBuild(rt * 2 + 1, mid + 1, r, a);\n    segTree[rt] = segMerge(segTree[rt * 2], segTree[rt * 2 + 1]);\n}\n\nvoid segInit(const vector<ll>& a) {\n    segN = a.size();\n    segTree.resize(4 * max(1, segN));\n    if (segN > 0) segBuild(1, 0, segN - 1, a);\n}\n\nSegNode segQuery(int L, int R, int rt, int l, int r) {\n    if (L <= l && r <= R) return segTree[rt];\n    int mid = (l + r) / 2;\n    if (R <= mid) return segQuery(L, R, rt * 2, l, mid);\n    if (L > mid) return segQuery(L, R, rt * 2 + 1, mid + 1, r);\n    return segMerge(segQuery(L, R, rt * 2, l, mid),\n                    segQuery(L, R, rt * 2 + 1, mid + 1, r));\n}\n\nSegNode segQuery(int L, int R) {\n    return segQuery(L, R, 1, 0, segN - 1);\n}\n\n/**\n * =========================================================\n * 应用示例: 26summer-L题 子串的子串 (SAM + 线段树)\n * =========================================================\n * 题目：给定字符串S(长n)和序列a_1..a_n。q次询问，每次给字符串t。\n *       好区间[l,r]：t是S[l..r]的子串。\n *       求：(1)所有好区间的f(l,r)=Σa_i的最大值\n *           (2)所有好区间的f(l,r)之和 mod 998244353\n *       n ≤ 1e5, q ≤ 3e5, Σ|t| ≤ 3e5\n *\n * 算法：后缀自动机(SAM) / 后缀数组 + 线段树\n *\n * 核心思路：\n * - 对于每个t，需要找S中包含t的所有子串位置\n * - SAM可以高效地找到t在S中的所有出现位置的endpos集合\n * - endpos集合给出所有使t是S[l..r]子串的r位置\n * - 对于每个r，l必须满足：l ≤ r - |t| + 1 且在对应节点代表的区间内\n *\n * 用SAM处理：\n * 1. 对S建SAM，每个状态维护其endpos集合中的最大最小值\n * 2. 对每个查询t，在SAM上跑匹配找到对应状态\n * 3. 通过parent树的线段树合并得到endpos信息\n * 4. 计算最大子段和：用线段树维护前缀和的最值\n *\n * 或更简单的做法（适用于本题限制）：\n * - Σ|t| ≤ 3e5，可以用KMP找到t在S中的所有出现位置\n * - 对每个出现位置，扩展区间并计算f(l,r)\n * - 用RMQ/线段树维护区间和的最值\n *\n * 查询处理：\n * 1. 对每个t，在SAM上匹配找到endpos集合\n * 2. 对每个出现位置r，枚举合法的l范围\n * 3. 用线段树查询区间[l,r]的最大子段和（或直接O(1)前缀和）\n * 4. 求和需要对所有贡献取模 (MOD = 998244353)\n *\n * 由于t的总长度 ≤ 3e5，可以在SAM上线性处理所有匹配。\n * 但计算最值的朴素做法是O(出现次数 × 区间长度)，可能超时。\n * 需要利用endpos的性质优化：\n * - SAM节点代表的所有子串有相同的endpos集合\n * - 对每个r，l的范围是一个连续区间\n * - 可以在线段树上做批量查询\n *\n * 代码结构说明：\n * - SAM 使用上方自由函数版实现（已重写修正 bug：\n *   原题解 st 用 vector<SAMNode> 且同时 resize(2n) 又 push_back 导致重复分配，\n *   SAMNode 内含 next[26] 数组在 push_back 时整块拷贝克隆节点；\n *   现改为 vector<array<int,26>> 转移 + 独立 len/link/cnt 向量。）\n * - SegmentTree (最大子段和) 使用上方自由函数版实现。\n * =========================================================\n */\n",
    "comments": "/**\n * =========================================================\n * 后缀自动机 (Suffix Automaton, SAM)\n * ---------------------------------------------------------\n * 用途:\n *  1. 子串统计\n *     - 本质不同子串个数 = Σ_{状态 i>=1} (len[i] - len[link[i]])\n *     - 每个子串在原串中的出现次数 = 其所在状态的 endpos 集合大小\n *  2. endpos 集合\n *     - 每个状态代表的所有子串具有完全相同的 endpos 集合\n *     - 通过 parent 树 (link) 按 len 降序累计 cnt, 得到每个状态的出现次数\n *     - 也可维护 endpos 中的最大/最小位置, 用于区间覆盖类问题\n *  3. 最长公共子串\n *     - 对另一个串 T 在 SAM 上跑匹配, 维护当前最长匹配长度\n *  4. 不同子串计数 / 第 k 小子串 / 最小表示法 / 本质不同回文分析 等\n *\n * 构造复杂度: O(n * 字符集大小) 时间与空间。\n * 若字符集很大, 可将转移改为 unordered_map。\n *\n * 实现说明: 用 vector<array<int,26>> 存转移, 初始化 fill(-1) 表示无转移,\n *           避免原先 vector<SAMNode> 中 resize(2n) 与 push_back 混用导致\n *           的重复分配, 以及 SAMNode 内含 next[26] 整块拷贝克隆的隐患。\n * =========================================================\n * 前提条件：\n *   - 默认小写 26 字符集（next[26] / ch-'a' 可改）；\n *   - 状态数约 2n-1，空间 O(n·字符集)；\n *   - endpos 集合思想：parent 树按 len 降序累计 cnt 得每个状态出现次数。\n*/ // ============ 后缀自动机 (自由函数版) ============ // ============ 线段树: 区间最大子段和 (附属工具, 自由函数版) ============ /**\n * =========================================================\n * 应用示例: 26summer-L题 子串的子串 (SAM + 线段树)\n * =========================================================\n * 题目：给定字符串S(长n)和序列a_1..a_n。q次询问，每次给字符串t。\n *       好区间[l,r]：t是S[l..r]的子串。\n *       求：(1)所有好区间的f(l,r)=Σa_i的最大值\n *           (2)所有好区间的f(l,r)之和 mod 998244353\n *       n ≤ 1e5, q ≤ 3e5, Σ|t| ≤ 3e5\n *\n * 算法：后缀自动机(SAM) / 后缀数组 + 线段树\n *\n * 核心思路：\n * - 对于每个t，需要找S中包含t的所有子串位置\n * - SAM可以高效地找到t在S中的所有出现位置的endpos集合\n * - endpos集合给出所有使t是S[l..r]子串的r位置\n * - 对于每个r，l必须满足：l ≤ r - |t| + 1 且在对应节点代表的区间内\n *\n * 用SAM处理：\n * 1. 对S建SAM，每个状态维护其endpos集合中的最大最小值\n * 2. 对每个查询t，在SAM上跑匹配找到对应状态\n * 3. 通过parent树的线段树合并得到endpos信息\n * 4. 计算最大子段和：用线段树维护前缀和的最值\n *\n * 或更简单的做法（适用于本题限制）：\n * - Σ|t| ≤ 3e5，可以用KMP找到t在S中的所有出现位置\n * - 对每个出现位置，扩展区间并计算f(l,r)\n * - 用RMQ/线段树维护区间和的最值\n *\n * 查询处理：\n * 1. 对每个t，在SAM上匹配找到endpos集合\n * 2. 对每个出现位置r，枚举合法的l范围\n * 3. 用线段树查询区间[l,r]的最大子段和（或直接O(1)前缀和）\n * 4. 求和需要对所有贡献取模 (MOD = 998244353)\n *\n * 由于t的总长度 ≤ 3e5，可以在SAM上线性处理所有匹配。\n * 但计算最值的朴素做法是O(出现次数 × 区间长度)，可能超时。\n * 需要利用endpos的性质优化：\n * - SAM节点代表的所有子串有相同的endpos集合\n * - 对每个r，l的范围是一个连续区间\n * - 可以在线段树上做批量查询\n *\n * 代码结构说明：\n * - SAM 使用上方自由函数版实现（已重写修正 bug：\n *   原题解 st 用 vector<SAMNode> 且同时 resize(2n) 又 push_back 导致重复分配，\n *   SAMNode 内含 next[26] 数组在 push_back 时整块拷贝克隆节点；\n *   现改为 vector<array<int,26>> 转移 + 独立 len/link/cnt 向量。）\n * - SegmentTree (最大子段和) 使用上方自由函数版实现。\n * =========================================================\n */",
    "part": "algo",
-   "usageCount": 1,
+   "usageCount": 2,
    "usageContests": [
-    "26summer"
+    "26summer",
+    "杭电多校7知识点汇总"
    ],
    "compileOk": null
   },
@@ -1950,10 +1997,11 @@
    "code": "﻿#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\n\n/**\n * NTT 快速数论变换 — 卷积 / 多项式乘法\n * 模数 MOD = 998244353 (质数, 2^23·119+1), 原根 G = 3。\n * 把\"枚举 i+j=k 求和\"识别成卷积, O(n²) → O(n log n)。\n *\n * 同算法多用途:\n *   1) 多项式乘法 / 卷积 (本文件);\n *   2) 生成函数运算 (EGF/闭式, N4-K / N2-J / N5-M);\n *   3) 分治 FFT (CDQ)、多项式逆/exp/ln、字符串匹配等。\n *\n * 其它 NTT 友好模数(可替换 MOD/G):\n *   1004535809(原根3), 469762049(3), 167772161(3) 等。\n * 前提条件：\n *   - MOD 必须为 NTT 友好质数（形如 2^k·c+1 且有原根，如 998244353 原根 3）；\n *   - 变换长度取 ≥|a|+|b|-1 的 2 的幂，且 ≤ 该质数支持的最大 2 的幂（998244353 为 2^23）；\n *   - 输入系数需 < MOD；结果为模 MOD 的卷积。\n*/\n\nconst int MOD = 998244353;\nconst int G = 3;\n\n// 快速幂\nll qpow(ll a, ll b, ll mod = MOD) {\n    ll res = 1; a %= mod;\n    while (b) {\n        if (b & 1) res = res * a % mod;\n        a = a * a % mod;\n        b >>= 1;\n    }\n    return res;\n}\n\n// 迭代版 NTT (位反转 + 蝶形)\nvoid ntt(vector<int>& a, bool invert) {\n    int n = (int)a.size();\n\n    // 位反转置换\n    for (int i = 1, j = 0; i < n; i++) {\n        int bit = n >> 1;\n        for (; j & bit; bit >>= 1) j ^= bit;\n        j ^= bit;\n        if (i < j) swap(a[i], a[j]);\n    }\n\n    for (int len = 2; len <= n; len <<= 1) {\n        ll wlen = qpow(G, (MOD - 1) / len);\n        if (invert) wlen = qpow(wlen, MOD - 2); // 逆变换用原根的逆\n        for (int i = 0; i < n; i += len) {\n            ll w = 1;\n            for (int j = 0; j < len / 2; j++) {\n                int u = a[i + j];\n                int v = (ll)a[i + j + len / 2] * w % MOD;\n                a[i + j] = (u + v) % MOD;\n                a[i + j + len / 2] = (u - v + MOD) % MOD;\n                w = w * wlen % MOD;\n            }\n        }\n    }\n\n    if (invert) {\n        ll inv_n = qpow(n, MOD - 2);\n        for (int& x : a) x = (ll)x * inv_n % MOD;\n    }\n}\n\n// 卷积 a * b, 结果长度 = |a| + |b| - 1\nvector<int> convolution(vector<int> a, vector<int> b) {\n    if (a.empty() || b.empty()) return {};\n    int need = (int)a.size() + (int)b.size() - 1;\n    int n = 1;\n    while (n < need) n <<= 1;\n    a.resize(n);\n    b.resize(n);\n    ntt(a, false);\n    ntt(b, false);\n    for (int i = 0; i < n; i++) a[i] = (ll)a[i] * b[i] % MOD;\n    ntt(a, true);\n    a.resize(need);\n    return a;\n}\n\n// 使用示例:\n//   vector<int> A = {1, 2, 3}, B = {4, 5};      // (1+2x+3x^2)(4+5x) = 4+13x+22x^2+15x^3\n//   vector<int> C = convolution(A, B);          // {4, 13, 22, 15}\n// ============================================================================\n",
    "comments": "/**\n * NTT 快速数论变换 — 卷积 / 多项式乘法\n * 模数 MOD = 998244353 (质数, 2^23·119+1), 原根 G = 3。\n * 把\"枚举 i+j=k 求和\"识别成卷积, O(n²) → O(n log n)。\n *\n * 同算法多用途:\n *   1) 多项式乘法 / 卷积 (本文件);\n *   2) 生成函数运算 (EGF/闭式, N4-K / N2-J / N5-M);\n *   3) 分治 FFT (CDQ)、多项式逆/exp/ln、字符串匹配等。\n *\n * 其它 NTT 友好模数(可替换 MOD/G):\n *   1004535809(原根3), 469762049(3), 167772161(3) 等。\n * 前提条件：\n *   - MOD 必须为 NTT 友好质数（形如 2^k·c+1 且有原根，如 998244353 原根 3）；\n *   - 变换长度取 ≥|a|+|b|-1 的 2 的幂，且 ≤ 该质数支持的最大 2 的幂（998244353 为 2^23）；\n *   - 输入系数需 < MOD；结果为模 MOD 的卷积。\n*/ // 快速幂 // 迭代版 NTT (位反转 + 蝶形) // 位反转置换 // 逆变换用原根的逆 // 卷积 a * b, 结果长度 = |a| + |b| - 1 // 使用示例: //   vector<int> A = {1, 2, 3}, B = {4, 5};      // (1+2x+3x^2)(4+5x) = 4+13x+22x^2+15x^3 //   vector<int> C = convolution(A, B);          // {4, 13, 22, 15} // ============================================================================",
    "part": "algo",
-   "usageCount": 2,
+   "usageCount": 3,
    "usageContests": [
     "杭电多校5知识点汇总",
-    "杭电多校6_牛客7知识点汇总"
+    "杭电多校6_牛客7知识点汇总",
+    "杭电多校7知识点汇总"
    ],
    "compileOk": null
   },
@@ -2142,10 +2190,11 @@
    "code": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\n\n/**\n * 多项式全家桶 — 卷积 / 求逆 / ln / exp（NTT 实现，模 998244353）\n *\n * 前提条件：\n *   - MOD=998244353 为 NTT 友好质数（2^23·119+1，原根 3），长度取 2 的幂且 ≤2^23；\n *   - polyInv(a,n)：要求 a[0] ≠ 0；\n *   - polyLn(a,n)：要求 a[0] == 1；\n *   - polyExp(a,n)：要求 a[0] == 0；\n *   - 所有运算均在模 MOD 下进行，系数取 [0,MOD)。\n * 复杂度：均为 O(n log n)（牛顿迭代 + NTT）。\n * 用途：生成函数运算、线性递推、组合计数（杭电多校5 A 题等幂和/EGF 类问题）。\n */\n\nconst int MOD = 998244353, G = 3;\n\nll qpow(ll a, ll b) {\n    ll r = 1; a %= MOD;\n    while (b) { if (b & 1) r = r * a % MOD; a = a * a % MOD; b >>= 1; }\n    return r;\n}\n\n// 迭代版 NTT\nvoid ntt(vector<int>& a, bool invert) {\n    int n = a.size();\n    for (int i = 1, j = 0; i < n; i++) {\n        int bit = n >> 1;\n        for (; j & bit; bit >>= 1) j ^= bit;\n        j ^= bit;\n        if (i < j) swap(a[i], a[j]);\n    }\n    for (int len = 2; len <= n; len <<= 1) {\n        ll wlen = qpow(G, (MOD - 1) / len);\n        if (invert) wlen = qpow(wlen, MOD - 2);\n        for (int i = 0; i < n; i += len) {\n            ll w = 1;\n            for (int j = 0; j < len / 2; j++) {\n                int u = a[i + j], v = a[i + j + len / 2] * w % MOD;\n                a[i + j] = (u + v) % MOD;\n                a[i + j + len / 2] = (u - v + MOD) % MOD;\n                w = w * wlen % MOD;\n            }\n        }\n    }\n    if (invert) { ll inv = qpow(n, MOD - 2); for (int& x : a) x = x * inv % MOD; }\n}\n\n// 卷积, 结果长度 = |a|+|b|-1\nvector<int> polyMul(const vector<int>& a, const vector<int>& b) {\n    if (a.empty() || b.empty()) return {};\n    int need = a.size() + b.size() - 1, n = 1;\n    while (n < need) n <<= 1;\n    vector<int> fa(a.begin(), a.end()), fb(b.begin(), b.end());\n    fa.resize(n); fb.resize(n);\n    ntt(fa, false); ntt(fb, false);\n    for (int i = 0; i < n; i++) fa[i] = (ll)fa[i] * fb[i] % MOD;\n    ntt(fa, true);\n    fa.resize(need);\n    return fa;\n}\n\n// 多项式求逆: b(x)*a(x) ≡ 1 (mod x^n)。要求 a[0] ≠ 0。牛顿迭代 b <- b*(2 - a*b)\nvector<int> polyInv(const vector<int>& a, int n) {\n    assert(a[0] != 0);\n    vector<int> b(1, qpow(a[0], MOD - 2));\n    while ((int)b.size() < n) {\n        int m = min((int)b.size() * 2, n);\n        vector<int> fa(a.begin(), a.begin() + min((int)a.size(), m));\n        fa.resize(m);\n        vector<int> ab = polyMul(fa, b);\n        ab.resize(m);\n        for (int i = 0; i < m; i++) ab[i] = (MOD - ab[i]) % MOD;\n        ab[0] = (ab[0] + 2) % MOD; // 2 - a*b\n        b = polyMul(b, ab);\n        b.resize(m);\n    }\n    b.resize(n);\n    return b;\n}\n\n// 求导\nvector<int> polyDeriv(const vector<int>& a) {\n    int n = a.size();\n    vector<int> r(max(0, n - 1));\n    for (int i = 1; i < n; i++) r[i - 1] = (ll)a[i] * i % MOD;\n    return r;\n}\n\n// 积分（需要 1..n 的逆元表）\nvector<int> polyInteg(const vector<int>& a, int n) {\n    static vector<int> inv; // inv[i] = i^{-1}\n    while ((int)inv.size() <= n) {\n        int i = (int)inv.size();\n        if (i <= 1) inv.push_back(i ? 1 : 0);\n        else inv.push_back((ll)(MOD - MOD / i) * inv[MOD % i] % MOD);\n    }\n    vector<int> r(n, 0);\n    for (int i = 1; i <= (int)a.size() && i < n; i++)\n        r[i] = (ll)a[i - 1] * inv[i] % MOD;\n    return r;\n}\n\n// 多项式 ln: 要求 a[0] == 1。ln(a) = ∫ a'/a\nvector<int> polyLn(const vector<int>& a, int n) {\n    assert(a[0] == 1);\n    vector<int> d = polyDeriv(a);\n    vector<int> ia = polyInv(a, n);\n    vector<int> prod = polyMul(d, ia);\n    prod.resize(max(0, n - 1));\n    return polyInteg(prod, n);\n}\n\n// 多项式 exp: 要求 a[0] == 0。牛顿迭代 b <- b*(1 - ln(b) + a)\nvector<int> polyExp(const vector<int>& a, int n) {\n    assert(a[0] == 0);\n    vector<int> b(1, 1);\n    while ((int)b.size() < n) {\n        int m = min((int)b.size() * 2, n);\n        vector<int> lb = polyLn(b, m);\n        vector<int> f(m, 0);\n        for (int i = 0; i < m; i++) {\n            int ai = (i < (int)a.size()) ? a[i] : 0;\n            f[i] = (ai - lb[i] + MOD) % MOD;\n        }\n        f[0] = (f[0] + 1) % MOD; // 1 - ln(b) + a\n        b = polyMul(b, f);\n        b.resize(m);\n    }\n    b.resize(n);\n    return b;\n}\n",
    "comments": "/**\n * 多项式全家桶 — 卷积 / 求逆 / ln / exp（NTT 实现，模 998244353）\n *\n * 前提条件：\n *   - MOD=998244353 为 NTT 友好质数（2^23·119+1，原根 3），长度取 2 的幂且 ≤2^23；\n *   - polyInv(a,n)：要求 a[0] ≠ 0；\n *   - polyLn(a,n)：要求 a[0] == 1；\n *   - polyExp(a,n)：要求 a[0] == 0；\n *   - 所有运算均在模 MOD 下进行，系数取 [0,MOD)。\n * 复杂度：均为 O(n log n)（牛顿迭代 + NTT）。\n * 用途：生成函数运算、线性递推、组合计数（杭电多校5 A 题等幂和/EGF 类问题）。\n */ // 迭代版 NTT // 卷积, 结果长度 = |a|+|b|-1 // 多项式求逆: b(x)*a(x) ≡ 1 (mod x^n)。要求 a[0] ≠ 0。牛顿迭代 b <- b*(2 - a*b) // 2 - a*b // 求导 // 积分（需要 1..n 的逆元表） // inv[i] = i^{-1} // 多项式 ln: 要求 a[0] == 1。ln(a) = ∫ a'/a // 多项式 exp: 要求 a[0] == 0。牛顿迭代 b <- b*(1 - ln(b) + a) // 1 - ln(b) + a",
    "part": "algo",
-   "usageCount": 2,
+   "usageCount": 3,
    "usageContests": [
     "杭电多校5知识点汇总",
-    "杭电多校6_牛客7知识点汇总"
+    "杭电多校6_牛客7知识点汇总",
+    "杭电多校7知识点汇总"
    ],
    "compileOk": null
   },
@@ -2344,10 +2393,11 @@
    "code": "﻿#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\n\n/**\n * 斯特林数 - 第二类 / 第一类 + 贝尔数\n *\n * 第二类斯特林数 S(n,k): n 个有标号元素划分成 k 个非空集合的方案数。\n *   S(n,k) = S(n-1,k-1) + k·S(n-1,k), 边界 S(0,0)=1。\n * 第一类斯特林数 s(n,k) (无符号): n 个有标号元素排列成 k 个非空环的方案数。\n *   s(n,k) = s(n-1,k-1) + (n-1)·s(n-1,k), 边界 s(0,0)=1。\n * 贝尔数 B(n) = Σ_{k=0..n} S(n,k): n 个元素的全划分方案数。\n *\n * 同算法多用途:\n *   1) 幂和转组合: x^m = Σ_{k=0..m} S(m,k)·k!·C(x,k), 用于 Σ i^m;\n *   2) 计数题的第二类斯特林 (集合划分, H1-I);\n *   3) 单行/单列可用 NTT + 卷积 O(n log n) 求解 (本文件给 O(n²) 基础版)。\n * 前提条件：\n *   - 本模板为 O(n²) DP，n 需适中；\n *   - 模数须为质数（求逆元用费马）；\n *   - combSmall 要求 x+1 < mod，否则需 Lucas。\n*/\n\nint stirlingN;\nll stirlingMod;\nvector<vector<ll>> stirlingS2, stirlingS1;\nvector<ll> stirlingFac, stirlingInvfac;\n\nll stirlingQpow(ll a, ll b) {\n    ll r = 1; a %= stirlingMod;\n    while (b) { if (b & 1) r = r * a % stirlingMod; a = a * a % stirlingMod; b >>= 1; }\n    return r;\n}\n\nvoid stirlingInit(int _n, ll _mod) {\n    stirlingN = _n;\n    stirlingMod = _mod;\n    stirlingFac.assign(stirlingN + 2, 1);\n    for (int i = 1; i <= stirlingN + 1; i++) stirlingFac[i] = stirlingFac[i - 1] * i % stirlingMod;\n    stirlingInvfac.assign(stirlingN + 2, 1);\n    stirlingInvfac[stirlingN + 1] = stirlingQpow(stirlingFac[stirlingN + 1], stirlingMod - 2);\n    for (int i = stirlingN; i >= 0; i--) stirlingInvfac[i] = stirlingInvfac[i + 1] * (i + 1) % stirlingMod;\n\n    stirlingS2.assign(stirlingN + 1, vector<ll>(stirlingN + 1, 0));\n    stirlingS1.assign(stirlingN + 1, vector<ll>(stirlingN + 1, 0));\n    stirlingS2[0][0] = 1;\n    stirlingS1[0][0] = 1;\n    for (int i = 1; i <= stirlingN; i++) {\n        for (int k = 1; k <= i; k++) {\n            stirlingS2[i][k] = (stirlingS2[i - 1][k - 1] + (ll)k * stirlingS2[i - 1][k]) % stirlingMod;\n            stirlingS1[i][k] = (stirlingS1[i - 1][k - 1] + (ll)(i - 1) * stirlingS1[i - 1][k]) % stirlingMod;\n        }\n    }\n}\n\nll stirlingC(int x, int k) {\n    if (k < 0 || k > x || x > stirlingN + 1) return 0;\n    return stirlingFac[x] * stirlingInvfac[k] % stirlingMod * stirlingInvfac[x - k] % stirlingMod;\n}\n\nll stirlingCombSmall(ll x, int k) {\n    if (k < 0 || x < k) return 0;\n    ll num = 1, den = 1;\n    for (int i = 0; i < k; i++) {\n        num = num * ((x - i) % stirlingMod) % stirlingMod;\n        den = den * (i + 1) % stirlingMod;\n    }\n    return num * stirlingQpow(den, stirlingMod - 2) % stirlingMod;\n}\n\nll stirlingBell(int k) {\n    ll r = 0;\n    for (int j = 0; j <= k; j++) r = (r + stirlingS2[k][j]) % stirlingMod;\n    return r;\n}\n\nll stirlingPowSum(ll m, ll x) {\n    if (m > stirlingN) m = stirlingN;\n    ll res = 0;\n    for (int k = 0; k <= m; k++) {\n        ll term = stirlingS2[m][k] * stirlingFac[k] % stirlingMod * stirlingCombSmall(x + 1, k + 1) % stirlingMod;\n        res = (res + term) % stirlingMod;\n    }\n    return res;\n}\n\n// ============================================================================\n// 使用示例:\n//   stirlingInit(20);\n//   stirlingS2[10][3];          // 10 个元素分成 3 个非空集合\n//   stirlingS1[10][3];          // 10 个元素排成 3 个环\n//   stirlingBell(10);           // 贝尔数\n//   stirlingPowSum(5, 100);     // Σ_{i=1..100} i^5 mod\n// ============================================================================\n",
    "comments": "/**\n * 斯特林数 - 第二类 / 第一类 + 贝尔数\n *\n * 第二类斯特林数 S(n,k): n 个有标号元素划分成 k 个非空集合的方案数。\n *   S(n,k) = S(n-1,k-1) + k·S(n-1,k), 边界 S(0,0)=1。\n * 第一类斯特林数 s(n,k) (无符号): n 个有标号元素排列成 k 个非空环的方案数。\n *   s(n,k) = s(n-1,k-1) + (n-1)·s(n-1,k), 边界 s(0,0)=1。\n * 贝尔数 B(n) = Σ_{k=0..n} S(n,k): n 个元素的全划分方案数。\n *\n * 同算法多用途:\n *   1) 幂和转组合: x^m = Σ_{k=0..m} S(m,k)·k!·C(x,k), 用于 Σ i^m;\n *   2) 计数题的第二类斯特林 (集合划分, H1-I);\n *   3) 单行/单列可用 NTT + 卷积 O(n log n) 求解 (本文件给 O(n²) 基础版)。\n * 前提条件：\n *   - 本模板为 O(n²) DP，n 需适中；\n *   - 模数须为质数（求逆元用费马）；\n *   - combSmall 要求 x+1 < mod，否则需 Lucas。\n*/ // ============================================================================ // 使用示例: //   stirlingInit(20); //   stirlingS2[10][3];          // 10 个元素分成 3 个非空集合 //   stirlingS1[10][3];          // 10 个元素排成 3 个环 //   stirlingBell(10);           // 贝尔数 //   stirlingPowSum(5, 100);     // Σ_{i=1..100} i^5 mod // ============================================================================",
    "part": "algo",
-   "usageCount": 2,
+   "usageCount": 3,
    "usageContests": [
     "杭电多校5知识点汇总",
-    "杭电多校6_牛客7知识点汇总"
+    "杭电多校6_牛客7知识点汇总",
+    "杭电多校7知识点汇总"
    ],
    "compileOk": null
   },
@@ -3094,8 +3144,10 @@
    "code": "﻿#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\n\n/**\n * 博弈 SG 函数模板（Nim + SG + mex 必胜态判定）\n * ------------------------------------------------\n * 要点:\n *   Nim 游戏: 各堆石子异或和 != 0 则先手必胜。\n *   SG 函数:  sg[x] = mex{ sg[y] | x 一步可转移到 y }, 终局 sg[终态] = 0。\n *   多个独立子游戏并行: 总 SG = 各子游戏 SG 的异或, != 0 即先手必胜。\n * 复杂度: O(状态数 * 转移数)（每个状态做一次 mex）。\n * 用途（同算法多用途）:\n *   1) 取石子类（减法游戏）、图上博弈、DAG 上轮流移动棋子;\n *   2) SG 值本身可作计数/判定条件（H2-减数游戏2 一类题目, 常把\"异或是否为 0\"\n *      当作计数条件来数必胜走法/方案数, 而不只是判胜负）;\n *   3) DAG 倒推: 若状态数很多且是 DAG, 按拓扑序从终态倒推 sg, 避免递归爆栈。\n * 前提条件：\n *   - 状态有限，且转移构成 DAG（含环时需特殊处理，否则 SG 递归可能不终止）；\n *   - sg[x]=mex{后继 sg}，终态 sg=0；\n *   - 多独立子游戏整体 sg = 各子游戏 sg 异或，异或非零先手必胜；\n *   - Nim 异或非零必胜；反 Nim / 阶梯 Nim / Moore Nim_k 各有特殊条件（见函数注释）。\n*/\n\n// =====================================================================\n// 减法游戏（取石子）: 每次可从一堆中取 moves 集合中任意一个数量, 取空者负。\n//   sg(x) = mex{ sg(x - m) | m ∈ moves, m <= x },  sg(0) = 0\n// =====================================================================\nclass SubtractionGame {\npublic:\n    int maxState;\n    vector<int> moves;                 // 可减的集合, 如 {1,2,3} 或 {1,3,5,7}\n    vector<int> memo;                  // -1 表示未计算\n    explicit SubtractionGame(int maxState_, const vector<int>& moves_)\n        : maxState(maxState_), moves(moves_), memo(maxState_ + 1, -1) {}\n\n    int sg(int x) {\n        if (x == 0) return memo[0] = 0;\n        if (memo[x] != -1) return memo[x];\n        vector<int> seen;\n        for (int m : moves)\n            if (m <= x)\n                seen.push_back(sg(x - m));\n        sort(seen.begin(), seen.end());\n        int g = 0;\n        // mex: 最小的未出现过的非负整数\n        for (int v : seen) {\n            if (v == g) g++;\n            else if (v > g) break;\n        }\n        return memo[x] = g;\n    }\n};\n\n// 简单全局写法（每局开始前把 memo 重新初始化为 -1）:\n//   vector<int> memo(MAXN, -1);\n//   int sg(int x) {\n//       if (memo[x] != -1) return memo[x];\n//       set<int> st;\n//       for (int m : moves) if (m <= x) st.insert(sg(x - m));\n//       int g = 0;\n//       while (st.count(g)) g++;\n//       return memo[x] = g;\n//   }\n\n// 通用 mex: 输入可达状态的 SG 值集合, 返回最小未出现值\nint mex(const vector<int>& reachable) {\n    vector<int> a = reachable;\n    sort(a.begin(), a.end());\n    int g = 0;\n    for (int v : a) {\n        if (v == g) g++;\n        else if (v > g) break;\n    }\n    return g;\n}\n\n// =====================================================================\n// Nim 游戏: 多堆石子, 每步任选一堆取任意正整数个, 取最后一子者胜。\n// 先手必胜 <=> 各堆石子数异或和 != 0\n// =====================================================================\nbool nimWin(const vector<int>& piles) {\n    int x = 0;\n    for (int p : piles) x ^= p;\n    return x != 0;\n}\n\n// 多个独立子游戏（每个子游戏已有其 SG 值）: 总游戏先手必胜 <=> 异或和 != 0\nbool multiGameWin(const vector<int>& sgs) {\n    int x = 0;\n    for (int g : sgs) x ^= g;\n    return x != 0;\n}\n\n// =====================================================================\n// Nim 变形\n// =====================================================================\n\n// 反 Nim (取最后一子者负):\n//   若所有堆 <=1: 先手必胜 <=> 异或和 == 0 (即 size=1 的堆数为偶);\n//   否则        : 先手必胜 <=> 异或和 != 0 (与正常 Nim 相同)\nbool nimMisereWin(const vector<int>& piles) {\n    int xr = 0; bool allLE1 = true;\n    for (int p : piles) { xr ^= p; if (p > 1) allLE1 = false; }\n    return allLE1 ? (xr == 0) : (xr != 0);\n}\n\n// 阶梯 Nim (Stair Nim): 第 i 级上的物品只能移到 i-1 级, 第 0 级为地面(移出消失)。\n//   等价于只在\"奇数级\"上做正常 Nim (偶数级的移动可被对手对称抵消)。\n//   piles[i] = 第 i 级物品数, 级号从 1 开始 (piles[0] 不用); 返回先手是否必胜\nbool stairNimWin(const vector<int>& piles) {\n    int xr = 0;\n    for (int i = 1; i < (int)piles.size(); i += 2) xr ^= piles[i];\n    return xr != 0;\n}\n\n// Moore's Nim_k (每步最多从 k 堆中取, 每堆取任意正整数个):\n//   先手必败 <=> 每个二进制位上, 各堆该位的 1 的总数都是 (k+1) 的倍数\n//   (即把各堆数按二进制逐位求和, 全部位和对 (k+1) 取模均为 0 则败)\nbool mooreNimWin(const vector<int>& piles, int k) {\n    int m = k + 1;\n    int cnt[32] = {0};\n    for (int p : piles)\n        for (int b = 0; b < 31; b++)\n            if ((p >> b) & 1) cnt[b]++;\n    for (int b = 0; b < 31; b++)\n        if (cnt[b] % m != 0) return true; // 存在非零位 -> 必胜\n    return false;                          // 全零 -> 必败\n}\n\n// =====================================================================\n// 应用注释:\n//   - DAG 博弈: 状态构成 DAG 时, 按拓扑序倒推 sg（后序 DFS 亦可）, 避免深递归;\n//   - H2-减数游戏2: 这类题不仅问胜负, 还可能问\"必胜方案数 / 步数 / 第几个可达态\",\n//     此时把\"异或不为 0\"当作计数条件来枚举与筛选必胜走法;\n//   - 多个子游戏并行（多堆取石子、多枚棋子独立移动）直接异或各子游戏的 sg。\n// =====================================================================\n",
    "comments": "/**\n * 博弈 SG 函数模板（Nim + SG + mex 必胜态判定）\n * ------------------------------------------------\n * 要点:\n *   Nim 游戏: 各堆石子异或和 != 0 则先手必胜。\n *   SG 函数:  sg[x] = mex{ sg[y] | x 一步可转移到 y }, 终局 sg[终态] = 0。\n *   多个独立子游戏并行: 总 SG = 各子游戏 SG 的异或, != 0 即先手必胜。\n * 复杂度: O(状态数 * 转移数)（每个状态做一次 mex）。\n * 用途（同算法多用途）:\n *   1) 取石子类（减法游戏）、图上博弈、DAG 上轮流移动棋子;\n *   2) SG 值本身可作计数/判定条件（H2-减数游戏2 一类题目, 常把\"异或是否为 0\"\n *      当作计数条件来数必胜走法/方案数, 而不只是判胜负）;\n *   3) DAG 倒推: 若状态数很多且是 DAG, 按拓扑序从终态倒推 sg, 避免递归爆栈。\n * 前提条件：\n *   - 状态有限，且转移构成 DAG（含环时需特殊处理，否则 SG 递归可能不终止）；\n *   - sg[x]=mex{后继 sg}，终态 sg=0；\n *   - 多独立子游戏整体 sg = 各子游戏 sg 异或，异或非零先手必胜；\n *   - Nim 异或非零必胜；反 Nim / 阶梯 Nim / Moore Nim_k 各有特殊条件（见函数注释）。\n*/ // ===================================================================== // 减法游戏（取石子）: 每次可从一堆中取 moves 集合中任意一个数量, 取空者负。 //   sg(x) = mex{ sg(x - m) | m ∈ moves, m <= x },  sg(0) = 0 // ===================================================================== // 可减的集合, 如 {1,2,3} 或 {1,3,5,7} // -1 表示未计算 // mex: 最小的未出现过的非负整数 // 简单全局写法（每局开始前把 memo 重新初始化为 -1）: //   vector<int> memo(MAXN, -1); //   int sg(int x) { //       if (memo[x] != -1) return memo[x]; //       set<int> st; //       for (int m : moves) if (m <= x) st.insert(sg(x - m)); //       int g = 0; //       while (st.count(g)) g++; //       return memo[x] = g; //   } // 通用 mex: 输入可达状态的 SG 值集合, 返回最小未出现值 // ===================================================================== // Nim 游戏: 多堆石子, 每步任选一堆取任意正整数个, 取最后一子者胜。 // 先手必胜 <=> 各堆石子数异或和 != 0 // ===================================================================== // 多个独立子游戏（每个子游戏已有其 SG 值）: 总游戏先手必胜 <=> 异或和 != 0 // ===================================================================== // Nim 变形 // ===================================================================== // 反 Nim (取最后一子者负): //   若所有堆 <=1: 先手必胜 <=> 异或和 == 0 (即 size=1 的堆数为偶); //   否则        : 先手必胜 <=> 异或和 != 0 (与正常 Nim 相同) // 阶梯 Nim (Stair Nim): 第 i 级上的物品只能移到 i-1 级, 第 0 级为地面(移出消失)。 //   等价于只在\"奇数级\"上做正常 Nim (偶数级的移动可被对手对称抵消)。 //   piles[i] = 第 i 级物品数, 级号从 1 开始 (piles[0] 不用); 返回先手是否必胜 // Moore's Nim_k (每步最多从 k 堆中取, 每堆取任意正整数个): //   先手必败 <=> 每个二进制位上, 各堆该位的 1 的总数都是 (k+1) 的倍数 //   (即把各堆数按二进制逐位求和, 全部位和对 (k+1) 取模均为 0 则败) // 存在非零位 -> 必胜 // 全零 -> 必败 // ===================================================================== // 应用注释: //   - DAG 博弈: 状态构成 DAG 时, 按拓扑序倒推 sg（后序 DFS 亦可）, 避免深递归; //   - H2-减数游戏2: 这类题不仅问胜负, 还可能问\"必胜方案数 / 步数 / 第几个可达态\", //     此时把\"异或不为 0\"当作计数条件来枚举与筛选必胜走法; //   - 多个子游戏并行（多堆取石子、多枚棋子独立移动）直接异或各子游戏的 sg。 // =====================================================================",
    "part": "algo",
-   "usageCount": 0,
-   "usageContests": [],
+   "usageCount": 1,
+   "usageContests": [
+    "杭电多校7知识点汇总"
+   ],
    "compileOk": null
   },
   {
@@ -5185,6 +5237,153 @@
     "最小生成树模板，Prim稠密O(n^2)+Kruskal稀疏O(m log m)",
     "Miller-Rabin算法判断大整数是不是素数，复杂度O(Tk(logn)^3)"
    ]
+  },
+  {
+   "id": "A",
+   "contest": "杭电多校7知识点汇总",
+   "title": "SAM/哈希",
+   "difficulty": 0,
+   "algorithms": [
+    "SAM/",
+    "DAG",
+    "SAM"
+   ],
+   "templateIds": [],
+   "source": "杭电多校7知识点汇总.md",
+   "matchedTemplates": [
+    "Kosaraju算法，求SCC+缩点+DAG上DP，复杂度O(n+m)",
+    "博弈SG函数模板，Nim+SG+mex必胜态",
+    "SAM后缀自动机模板，构造+endpos+线段树应用"
+   ]
+  },
+  {
+   "id": "B",
+   "contest": "杭电多校7知识点汇总",
+   "title": "",
+   "difficulty": 0,
+   "algorithms": [],
+   "templateIds": [],
+   "source": "杭电多校7知识点汇总.md",
+   "matchedTemplates": []
+  },
+  {
+   "id": "C",
+   "contest": "杭电多校7知识点汇总",
+   "title": "",
+   "difficulty": 0,
+   "algorithms": [],
+   "templateIds": [],
+   "source": "杭电多校7知识点汇总.md",
+   "matchedTemplates": []
+  },
+  {
+   "id": "D",
+   "contest": "杭电多校7知识点汇总",
+   "title": "",
+   "difficulty": 0,
+   "algorithms": [],
+   "templateIds": [],
+   "source": "杭电多校7知识点汇总.md",
+   "matchedTemplates": []
+  },
+  {
+   "id": "E",
+   "contest": "杭电多校7知识点汇总",
+   "title": "",
+   "difficulty": 0,
+   "algorithms": [
+    "NTT"
+   ],
+   "templateIds": [],
+   "source": "杭电多校7知识点汇总.md",
+   "matchedTemplates": [
+    "NTT模板，快速数论变换+卷积",
+    "多项式全家桶模板，NTT+求逆+ln+exp",
+    "斯特林数模板，第二类与第一类斯特林+贝尔数"
+   ]
+  },
+  {
+   "id": "F",
+   "contest": "杭电多校7知识点汇总",
+   "title": "CP",
+   "difficulty": 0,
+   "algorithms": [
+    "CP)",
+    "a2)",
+    "SAT",
+    "SAT"
+   ],
+   "templateIds": [],
+   "source": "杭电多校7知识点汇总.md",
+   "matchedTemplates": [
+    "2-SAT模板 O(N+E)，判断布尔变量约束是否有解"
+   ]
+  },
+  {
+   "id": "G",
+   "contest": "杭电多校7知识点汇总",
+   "title": "线段树/BIT + 区间覆盖计数",
+   "difficulty": 0,
+   "algorithms": [
+    "BIT"
+   ],
+   "templateIds": [],
+   "source": "杭电多校7知识点汇总.md",
+   "matchedTemplates": []
+  },
+  {
+   "id": "H",
+   "contest": "杭电多校7知识点汇总",
+   "title": "优先级 &>^> ",
+   "difficulty": 0,
+   "algorithms": [],
+   "templateIds": [],
+   "source": "杭电多校7知识点汇总.md",
+   "matchedTemplates": []
+  },
+  {
+   "id": "I",
+   "contest": "杭电多校7知识点汇总",
+   "title": "",
+   "difficulty": 0,
+   "algorithms": [],
+   "templateIds": [],
+   "source": "杭电多校7知识点汇总.md",
+   "matchedTemplates": []
+  },
+  {
+   "id": "J",
+   "contest": "杭电多校7知识点汇总",
+   "title": "吃掉两侧异色相邻",
+   "difficulty": 0,
+   "algorithms": [],
+   "templateIds": [],
+   "source": "杭电多校7知识点汇总.md",
+   "matchedTemplates": []
+  },
+  {
+   "id": "K",
+   "contest": "杭电多校7知识点汇总",
+   "title": "",
+   "difficulty": 0,
+   "algorithms": [
+    "i+x"
+   ],
+   "templateIds": [
+    "数据结构/带符号带权并查集模板"
+   ],
+   "source": "杭电多校7知识点汇总.md",
+   "matchedTemplates": []
+  },
+  {
+   "id": "L",
+   "contest": "杭电多校7知识点汇总",
+   "title": "每点 ≤2 儿子",
+   "difficulty": 0,
+   "algorithms": [],
+   "templateIds": [],
+   "source": "杭电多校7知识点汇总.md",
+   "matchedTemplates": []
   }
  ],
  "graph": {
@@ -5300,6 +5499,15 @@
     "id": "t:左偏堆模板，可并堆取最大合并删最大",
     "type": "template",
     "label": "左偏堆 / 可并堆 (Leftist H",
+    "category": "数据结构",
+    "status": "completed",
+    "size": 8,
+    "color": "#fb7185"
+   },
+   {
+    "id": "t:带符号带权并查集模板，和约束x_i+x_j=2c",
+    "type": "template",
+    "label": "带符号带权并查集 — 求解\"和约束\"方程",
     "category": "数据结构",
     "status": "completed",
     "size": 8,
@@ -7513,6 +7721,114 @@
     "color": "#94a3b8"
    },
    {
+    "id": "p:A",
+    "type": "problem",
+    "label": "A",
+    "contest": "杭电多校7知识点汇总",
+    "difficulty": 0,
+    "size": 6,
+    "color": "#94a3b8"
+   },
+   {
+    "id": "p:B",
+    "type": "problem",
+    "label": "B",
+    "contest": "杭电多校7知识点汇总",
+    "difficulty": 0,
+    "size": 6,
+    "color": "#94a3b8"
+   },
+   {
+    "id": "p:C",
+    "type": "problem",
+    "label": "C",
+    "contest": "杭电多校7知识点汇总",
+    "difficulty": 0,
+    "size": 6,
+    "color": "#94a3b8"
+   },
+   {
+    "id": "p:D",
+    "type": "problem",
+    "label": "D",
+    "contest": "杭电多校7知识点汇总",
+    "difficulty": 0,
+    "size": 6,
+    "color": "#94a3b8"
+   },
+   {
+    "id": "p:E",
+    "type": "problem",
+    "label": "E",
+    "contest": "杭电多校7知识点汇总",
+    "difficulty": 0,
+    "size": 6,
+    "color": "#94a3b8"
+   },
+   {
+    "id": "p:F",
+    "type": "problem",
+    "label": "F",
+    "contest": "杭电多校7知识点汇总",
+    "difficulty": 0,
+    "size": 6,
+    "color": "#94a3b8"
+   },
+   {
+    "id": "p:G",
+    "type": "problem",
+    "label": "G",
+    "contest": "杭电多校7知识点汇总",
+    "difficulty": 0,
+    "size": 6,
+    "color": "#94a3b8"
+   },
+   {
+    "id": "p:H",
+    "type": "problem",
+    "label": "H",
+    "contest": "杭电多校7知识点汇总",
+    "difficulty": 0,
+    "size": 6,
+    "color": "#94a3b8"
+   },
+   {
+    "id": "p:I",
+    "type": "problem",
+    "label": "I",
+    "contest": "杭电多校7知识点汇总",
+    "difficulty": 0,
+    "size": 6,
+    "color": "#94a3b8"
+   },
+   {
+    "id": "p:J",
+    "type": "problem",
+    "label": "J",
+    "contest": "杭电多校7知识点汇总",
+    "difficulty": 0,
+    "size": 6,
+    "color": "#94a3b8"
+   },
+   {
+    "id": "p:K",
+    "type": "problem",
+    "label": "K",
+    "contest": "杭电多校7知识点汇总",
+    "difficulty": 0,
+    "size": 6,
+    "color": "#94a3b8"
+   },
+   {
+    "id": "p:L",
+    "type": "problem",
+    "label": "L",
+    "contest": "杭电多校7知识点汇总",
+    "difficulty": 0,
+    "size": 6,
+    "color": "#94a3b8"
+   },
+   {
     "id": "c:缩点",
     "type": "concept",
     "label": "缩点",
@@ -7599,6 +7915,12 @@
    },
    {
     "source": "t:左偏堆模板，可并堆取最大合并删最大",
+    "target": "c:数据结构",
+    "type": "belongs_to",
+    "weight": 1
+   },
+   {
+    "source": "t:带符号带权并查集模板，和约束x_i+x_j=2c",
     "target": "c:数据结构",
     "type": "belongs_to",
     "weight": 1
@@ -8092,6 +8414,12 @@
    {
     "source": "t:左偏堆模板，可并堆取最大合并删最大",
     "target": "c:贪心",
+    "type": "has_concept",
+    "weight": 1
+   },
+   {
+    "source": "t:带符号带权并查集模板，和约束x_i+x_j=2c",
+    "target": "c:并查集",
     "type": "has_concept",
     "weight": 1
    },
@@ -8903,14 +9231,14 @@
     "reason": "AC自动机基于Trie"
    },
    {
-    "source": "t:并查集模板，路径压缩+按秩合并+带权并查集，均摊α(n)",
+    "source": "t:带符号带权并查集模板，和约束x_i+x_j=2c",
     "target": "t:Kruskal重构树模板，边权过程树+倍增LCA",
     "type": "related",
     "weight": 2,
     "reason": "重构树建树过程用并查集"
    },
    {
-    "source": "t:并查集模板，路径压缩+按秩合并+带权并查集，均摊α(n)",
+    "source": "t:带符号带权并查集模板，和约束x_i+x_j=2c",
     "target": "t:最小生成树模板，Prim稠密O(n^2)+Kruskal稀疏O(m log m)",
     "type": "related",
     "weight": 2,
@@ -9033,14 +9361,14 @@
     "target": "t:多项式全家桶模板，NTT+求逆+ln+exp",
     "type": "related",
     "weight": 1,
-    "reason": "共用标签: NTT,多项式"
+    "reason": "共用标签: 多项式,NTT"
    },
    {
     "source": "t:快速幂和矩阵快速幂模板，二分幂O(logN)+斐波那契数列加速",
     "target": "t:数位DP模板，记忆化搜索limit与lead状态",
     "type": "related",
     "weight": 1,
-    "reason": "共用标签: 快速幂,矩阵快速幂"
+    "reason": "共用标签: 矩阵快速幂,快速幂"
    },
    {
     "source": "t:数论合集，GCD扩展欧几里得+逆元3种求法+CRT中国剩余定理+高斯消元",
@@ -9054,7 +9382,7 @@
     "target": "t:期望DP模板，概率递推+树上随机游走",
     "type": "related",
     "weight": 1,
-    "reason": "共用标签: 动态规划,期望DP"
+    "reason": "共用标签: 期望DP,动态规划"
    },
    {
     "source": "t:博弈SG函数模板，Nim+SG+mex必胜态",
