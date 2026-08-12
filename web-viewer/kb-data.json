@@ -1,12 +1,12 @@
 {
  "version": "1.0",
- "builtAt": "2026-08-11T17:18:21",
+ "builtAt": "2026-08-12T17:20:54",
  "stats": {
   "templates": 74,
   "categories": 5,
-  "problems": 60,
+  "problems": 73,
   "concepts": 79,
-  "graphNodes": 304,
+  "graphNodes": 317,
   "graphLinks": 263
  },
  "categories": {
@@ -430,8 +430,10 @@
    "code": "#include <bits/stdc++.h>\nusing namespace std;\n\n/**\n * Trie 字典树\n * 支持插入字符串、查询字符串/前缀\n * son[节点编号][字符] = 子节点编号，根节点为0\n * 前提条件：\n *   - 默认小写 26 字符集（可改 ALPHABET 适配其他字符集）；\n *   - 01-Trie 处理数值范围由 MAXBIT 决定（本模板 30 位约覆盖 1e9，更大需加大 MAXBIT）；\n *   - 插入/查询复杂度 O(|S|)。\n */\nconst int TRIE_ALPHABET = 26;\n\nvoid trieInit(vector<array<int, TRIE_ALPHABET>>& son, vector<int>& cnt, vector<int>& pass) {\n    son.push_back({});\n    cnt.push_back(0);\n    pass.push_back(0);\n}\n\nvoid trieInsert(vector<array<int, TRIE_ALPHABET>>& son, vector<int>& cnt, vector<int>& pass, const string& s) {\n    int u = 0;\n    for (char ch : s) {\n        int c = ch - 'a';\n        if (!son[u][c]) {\n            son[u][c] = son.size();\n            son.push_back({});\n            cnt.push_back(0);\n            pass.push_back(0);\n        }\n        u = son[u][c];\n        pass[u]++;\n    }\n    cnt[u]++;\n}\n\nint trieFind(vector<array<int, TRIE_ALPHABET>>& son, vector<int>& cnt, const string& s) {\n    int u = 0;\n    for (char ch : s) {\n        int c = ch - 'a';\n        if (!son[u][c]) return 0;\n        u = son[u][c];\n    }\n    return cnt[u];\n}\n\nint triePrefix(vector<array<int, TRIE_ALPHABET>>& son, vector<int>& pass, const string& s) {\n    int u = 0;\n    for (char ch : s) {\n        int c = ch - 'a';\n        if (!son[u][c]) return 0;\n        u = son[u][c];\n    }\n    return pass[u];\n}\n\n/**\n * 01-Trie (二进制Trie)\n * 用于处理异或有关问题，如最大异或对\n * 最好统一位数为 MAXBIT（如 30 处理 10^9 以内的数）\n */\nconst int TRIE01_MAXBIT = 30;\n\nvoid trie01Init(vector<array<int, 2>>& son, vector<int>& cnt) {\n    son.push_back({0, 0});\n    cnt.push_back(0);\n}\n\nvoid trie01Insert(vector<array<int, 2>>& son, vector<int>& cnt, int x) {\n    int u = 0;\n    for (int i = TRIE01_MAXBIT; i >= 0; i--) {\n        int bit = (x >> i) & 1;\n        if (!son[u][bit]) {\n            son[u][bit] = son.size();\n            son.push_back({0, 0});\n            cnt.push_back(0);\n        }\n        u = son[u][bit];\n        cnt[u]++;\n    }\n}\n\nint trie01MaxXor(vector<array<int, 2>>& son, int x) {\n    int u = 0, res = 0;\n    for (int i = TRIE01_MAXBIT; i >= 0; i--) {\n        int bit = (x >> i) & 1;\n        if (son[u][bit ^ 1]) {\n            res |= (1 << i);\n            u = son[u][bit ^ 1];\n        } else {\n            u = son[u][bit];\n        }\n    }\n    return res;\n}\n\nint trie01MinXor(vector<array<int, 2>>& son, int x) {\n    int u = 0, res = 0;\n    for (int i = TRIE01_MAXBIT; i >= 0; i--) {\n        int bit = (x >> i) & 1;\n        if (son[u][bit]) {\n            u = son[u][bit];\n        } else {\n            res |= (1 << i);\n            u = son[u][bit ^ 1];\n        }\n    }\n    return res;\n}",
    "comments": "/**\n * Trie 字典树\n * 支持插入字符串、查询字符串/前缀\n * son[节点编号][字符] = 子节点编号，根节点为0\n * 前提条件：\n *   - 默认小写 26 字符集（可改 ALPHABET 适配其他字符集）；\n *   - 01-Trie 处理数值范围由 MAXBIT 决定（本模板 30 位约覆盖 1e9，更大需加大 MAXBIT）；\n *   - 插入/查询复杂度 O(|S|)。\n */ /**\n * 01-Trie (二进制Trie)\n * 用于处理异或有关问题，如最大异或对\n * 最好统一位数为 MAXBIT（如 30 处理 10^9 以内的数）\n */",
    "part": "algo",
-   "usageCount": 0,
-   "usageContests": [],
+   "usageCount": 1,
+   "usageContests": [
+    "牛客多校8知识点汇总"
+   ],
    "compileOk": null
   },
   {
@@ -1637,10 +1639,11 @@
    "code": "﻿#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\n\n/**\n * =========================================================\n * 后缀自动机 (Suffix Automaton, SAM)\n * ---------------------------------------------------------\n * 用途:\n *  1. 子串统计\n *     - 本质不同子串个数 = Σ_{状态 i>=1} (len[i] - len[link[i]])\n *     - 每个子串在原串中的出现次数 = 其所在状态的 endpos 集合大小\n *  2. endpos 集合\n *     - 每个状态代表的所有子串具有完全相同的 endpos 集合\n *     - 通过 parent 树 (link) 按 len 降序累计 cnt, 得到每个状态的出现次数\n *     - 也可维护 endpos 中的最大/最小位置, 用于区间覆盖类问题\n *  3. 最长公共子串\n *     - 对另一个串 T 在 SAM 上跑匹配, 维护当前最长匹配长度\n *  4. 不同子串计数 / 第 k 小子串 / 最小表示法 / 本质不同回文分析 等\n *\n * 构造复杂度: O(n * 字符集大小) 时间与空间。\n * 若字符集很大, 可将转移改为 unordered_map。\n *\n * 实现说明: 用 vector<array<int,26>> 存转移, 初始化 fill(-1) 表示无转移,\n *           避免原先 vector<SAMNode> 中 resize(2n) 与 push_back 混用导致\n *           的重复分配, 以及 SAMNode 内含 next[26] 整块拷贝克隆的隐患。\n * =========================================================\n * 前提条件：\n *   - 默认小写 26 字符集（next[26] / ch-'a' 可改）；\n *   - 状态数约 2n-1，空间 O(n·字符集)；\n *   - endpos 集合思想：parent 树按 len 降序累计 cnt 得每个状态出现次数。\n*/\n\n// ============ 后缀自动机 (自由函数版) ============\nvector<array<int, 26>> samNext;\nvector<int> samLen, samLink, samCnt;\nint samLast;\n\nvoid samInit() {\n    samNext.clear(); samLen.clear(); samLink.clear(); samCnt.clear();\n    samNext.push_back(array<int, 26>());\n    samNext[0].fill(-1);\n    samLen.push_back(0);\n    samLink.push_back(-1);\n    samCnt.push_back(0);\n    samLast = 0;\n}\n\nvoid samExtend(int c) {\n    int cur = samNext.size();\n    samNext.push_back(array<int, 26>());\n    samNext[cur].fill(-1);\n    samLen.push_back(samLen[samLast] + 1);\n    samLink.push_back(0);\n    samCnt.push_back(1);\n\n    int p = samLast;\n    while (p != -1 && samNext[p][c] == -1) {\n        samNext[p][c] = cur;\n        p = samLink[p];\n    }\n    if (p == -1) {\n        samLink[cur] = 0;\n    } else {\n        int q = samNext[p][c];\n        if (samLen[p] + 1 == samLen[q]) {\n            samLink[cur] = q;\n        } else {\n            int clone = samNext.size();\n            samNext.push_back(samNext[q]);\n            samLen.push_back(samLen[p] + 1);\n            samLink.push_back(samLink[q]);\n            samCnt.push_back(0);\n            while (p != -1 && samNext[p][c] == q) {\n                samNext[p][c] = clone;\n                p = samLink[p];\n            }\n            samLink[q] = samLink[cur] = clone;\n        }\n    }\n    samLast = cur;\n}\n\nvoid samBuild(const string& s) {\n    for (char ch : s) samExtend(ch - 'a');\n}\n\nlong long samCountDistinctSubstrings() {\n    long long ans = 0;\n    for (int i = 1; i < (int)samLen.size(); i++)\n        ans += samLen[i] - samLen[samLink[i]];\n    return ans;\n}\n\nvoid samBuildEndposCount() {\n    int sz = samLen.size();\n    vector<int> order(sz);\n    iota(order.begin(), order.end(), 0);\n    sort(order.begin(), order.end(),\n         [&](int a, int b) { return samLen[a] > samLen[b]; });\n    for (int v : order)\n        if (samLink[v] != -1) samCnt[samLink[v]] += samCnt[v];\n}\n\nint samLongestCommonSubstring(const string& t) {\n    int v = 0, l = 0, best = 0;\n    for (char ch : t) {\n        int c = ch - 'a';\n        while (v != -1 && samNext[v][c] == -1) {\n            v = samLink[v];\n            if (v != -1) l = samLen[v];\n        }\n        if (v == -1) { v = 0; l = 0; continue; }\n        v = samNext[v][c];\n        l++;\n        if (l > best) best = l;\n    }\n    return best;\n}\n\nbool samContains(const string& t) {\n    return samLongestCommonSubstring(t) == (int)t.size();\n}\n\n// ============ 线段树: 区间最大子段和 (附属工具, 自由函数版) ============\nstruct SegNode {\n    ll sum;\n    ll maxPref;\n    ll maxSuff;\n    ll maxSub;\n};\n\nSegNode segMerge(const SegNode& L, const SegNode& R) {\n    SegNode res;\n    res.sum = L.sum + R.sum;\n    res.maxPref = max(L.maxPref, L.sum + R.maxPref);\n    res.maxSuff = max(R.maxSuff, R.sum + L.maxSuff);\n    res.maxSub = max({L.maxSub, R.maxSub, L.maxSuff + R.maxPref});\n    return res;\n}\n\nvector<SegNode> segTree;\nint segN;\n\nvoid segBuild(int rt, int l, int r, const vector<ll>& a) {\n    if (l == r) {\n        segTree[rt] = {a[l], max(0LL, a[l]), max(0LL, a[l]), max(0LL, a[l])};\n        return;\n    }\n    int mid = (l + r) / 2;\n    segBuild(rt * 2, l, mid, a);\n    segBuild(rt * 2 + 1, mid + 1, r, a);\n    segTree[rt] = segMerge(segTree[rt * 2], segTree[rt * 2 + 1]);\n}\n\nvoid segInit(const vector<ll>& a) {\n    segN = a.size();\n    segTree.resize(4 * max(1, segN));\n    if (segN > 0) segBuild(1, 0, segN - 1, a);\n}\n\nSegNode segQuery(int L, int R, int rt, int l, int r) {\n    if (L <= l && r <= R) return segTree[rt];\n    int mid = (l + r) / 2;\n    if (R <= mid) return segQuery(L, R, rt * 2, l, mid);\n    if (L > mid) return segQuery(L, R, rt * 2 + 1, mid + 1, r);\n    return segMerge(segQuery(L, R, rt * 2, l, mid),\n                    segQuery(L, R, rt * 2 + 1, mid + 1, r));\n}\n\nSegNode segQuery(int L, int R) {\n    return segQuery(L, R, 1, 0, segN - 1);\n}\n\n/**\n * =========================================================\n * 应用示例: 26summer-L题 子串的子串 (SAM + 线段树)\n * =========================================================\n * 题目：给定字符串S(长n)和序列a_1..a_n。q次询问，每次给字符串t。\n *       好区间[l,r]：t是S[l..r]的子串。\n *       求：(1)所有好区间的f(l,r)=Σa_i的最大值\n *           (2)所有好区间的f(l,r)之和 mod 998244353\n *       n ≤ 1e5, q ≤ 3e5, Σ|t| ≤ 3e5\n *\n * 算法：后缀自动机(SAM) / 后缀数组 + 线段树\n *\n * 核心思路：\n * - 对于每个t，需要找S中包含t的所有子串位置\n * - SAM可以高效地找到t在S中的所有出现位置的endpos集合\n * - endpos集合给出所有使t是S[l..r]子串的r位置\n * - 对于每个r，l必须满足：l ≤ r - |t| + 1 且在对应节点代表的区间内\n *\n * 用SAM处理：\n * 1. 对S建SAM，每个状态维护其endpos集合中的最大最小值\n * 2. 对每个查询t，在SAM上跑匹配找到对应状态\n * 3. 通过parent树的线段树合并得到endpos信息\n * 4. 计算最大子段和：用线段树维护前缀和的最值\n *\n * 或更简单的做法（适用于本题限制）：\n * - Σ|t| ≤ 3e5，可以用KMP找到t在S中的所有出现位置\n * - 对每个出现位置，扩展区间并计算f(l,r)\n * - 用RMQ/线段树维护区间和的最值\n *\n * 查询处理：\n * 1. 对每个t，在SAM上匹配找到endpos集合\n * 2. 对每个出现位置r，枚举合法的l范围\n * 3. 用线段树查询区间[l,r]的最大子段和（或直接O(1)前缀和）\n * 4. 求和需要对所有贡献取模 (MOD = 998244353)\n *\n * 由于t的总长度 ≤ 3e5，可以在SAM上线性处理所有匹配。\n * 但计算最值的朴素做法是O(出现次数 × 区间长度)，可能超时。\n * 需要利用endpos的性质优化：\n * - SAM节点代表的所有子串有相同的endpos集合\n * - 对每个r，l的范围是一个连续区间\n * - 可以在线段树上做批量查询\n *\n * 代码结构说明：\n * - SAM 使用上方自由函数版实现（已重写修正 bug：\n *   原题解 st 用 vector<SAMNode> 且同时 resize(2n) 又 push_back 导致重复分配，\n *   SAMNode 内含 next[26] 数组在 push_back 时整块拷贝克隆节点；\n *   现改为 vector<array<int,26>> 转移 + 独立 len/link/cnt 向量。）\n * - SegmentTree (最大子段和) 使用上方自由函数版实现。\n * =========================================================\n */\n",
    "comments": "/**\n * =========================================================\n * 后缀自动机 (Suffix Automaton, SAM)\n * ---------------------------------------------------------\n * 用途:\n *  1. 子串统计\n *     - 本质不同子串个数 = Σ_{状态 i>=1} (len[i] - len[link[i]])\n *     - 每个子串在原串中的出现次数 = 其所在状态的 endpos 集合大小\n *  2. endpos 集合\n *     - 每个状态代表的所有子串具有完全相同的 endpos 集合\n *     - 通过 parent 树 (link) 按 len 降序累计 cnt, 得到每个状态的出现次数\n *     - 也可维护 endpos 中的最大/最小位置, 用于区间覆盖类问题\n *  3. 最长公共子串\n *     - 对另一个串 T 在 SAM 上跑匹配, 维护当前最长匹配长度\n *  4. 不同子串计数 / 第 k 小子串 / 最小表示法 / 本质不同回文分析 等\n *\n * 构造复杂度: O(n * 字符集大小) 时间与空间。\n * 若字符集很大, 可将转移改为 unordered_map。\n *\n * 实现说明: 用 vector<array<int,26>> 存转移, 初始化 fill(-1) 表示无转移,\n *           避免原先 vector<SAMNode> 中 resize(2n) 与 push_back 混用导致\n *           的重复分配, 以及 SAMNode 内含 next[26] 整块拷贝克隆的隐患。\n * =========================================================\n * 前提条件：\n *   - 默认小写 26 字符集（next[26] / ch-'a' 可改）；\n *   - 状态数约 2n-1，空间 O(n·字符集)；\n *   - endpos 集合思想：parent 树按 len 降序累计 cnt 得每个状态出现次数。\n*/ // ============ 后缀自动机 (自由函数版) ============ // ============ 线段树: 区间最大子段和 (附属工具, 自由函数版) ============ /**\n * =========================================================\n * 应用示例: 26summer-L题 子串的子串 (SAM + 线段树)\n * =========================================================\n * 题目：给定字符串S(长n)和序列a_1..a_n。q次询问，每次给字符串t。\n *       好区间[l,r]：t是S[l..r]的子串。\n *       求：(1)所有好区间的f(l,r)=Σa_i的最大值\n *           (2)所有好区间的f(l,r)之和 mod 998244353\n *       n ≤ 1e5, q ≤ 3e5, Σ|t| ≤ 3e5\n *\n * 算法：后缀自动机(SAM) / 后缀数组 + 线段树\n *\n * 核心思路：\n * - 对于每个t，需要找S中包含t的所有子串位置\n * - SAM可以高效地找到t在S中的所有出现位置的endpos集合\n * - endpos集合给出所有使t是S[l..r]子串的r位置\n * - 对于每个r，l必须满足：l ≤ r - |t| + 1 且在对应节点代表的区间内\n *\n * 用SAM处理：\n * 1. 对S建SAM，每个状态维护其endpos集合中的最大最小值\n * 2. 对每个查询t，在SAM上跑匹配找到对应状态\n * 3. 通过parent树的线段树合并得到endpos信息\n * 4. 计算最大子段和：用线段树维护前缀和的最值\n *\n * 或更简单的做法（适用于本题限制）：\n * - Σ|t| ≤ 3e5，可以用KMP找到t在S中的所有出现位置\n * - 对每个出现位置，扩展区间并计算f(l,r)\n * - 用RMQ/线段树维护区间和的最值\n *\n * 查询处理：\n * 1. 对每个t，在SAM上匹配找到endpos集合\n * 2. 对每个出现位置r，枚举合法的l范围\n * 3. 用线段树查询区间[l,r]的最大子段和（或直接O(1)前缀和）\n * 4. 求和需要对所有贡献取模 (MOD = 998244353)\n *\n * 由于t的总长度 ≤ 3e5，可以在SAM上线性处理所有匹配。\n * 但计算最值的朴素做法是O(出现次数 × 区间长度)，可能超时。\n * 需要利用endpos的性质优化：\n * - SAM节点代表的所有子串有相同的endpos集合\n * - 对每个r，l的范围是一个连续区间\n * - 可以在线段树上做批量查询\n *\n * 代码结构说明：\n * - SAM 使用上方自由函数版实现（已重写修正 bug：\n *   原题解 st 用 vector<SAMNode> 且同时 resize(2n) 又 push_back 导致重复分配，\n *   SAMNode 内含 next[26] 数组在 push_back 时整块拷贝克隆节点；\n *   现改为 vector<array<int,26>> 转移 + 独立 len/link/cnt 向量。）\n * - SegmentTree (最大子段和) 使用上方自由函数版实现。\n * =========================================================\n */",
    "part": "algo",
-   "usageCount": 2,
+   "usageCount": 3,
    "usageContests": [
     "26summer",
-    "杭电多校7知识点汇总"
+    "杭电多校7知识点汇总",
+    "牛客多校8知识点汇总"
    ],
    "compileOk": null
   },
@@ -2044,9 +2047,10 @@
    "code": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\ntypedef unsigned long long ull;\ntypedef __int128 i128;\n\n/**\n * Pollard-Rho 大整数质因数分解\n *\n * 用途（牛客多校7 B 题 Simple Math 5 等）：分解 1e18 以内的大整数。\n * 配合 Miller-Rabin 素性测试（见 数学/Miller-Rabin 模板）使用。\n *\n * 前提条件：\n *   - 输入 n ≥ 2，不超过 unsigned long long 范围；\n *   - 使用 __int128 做模乘防溢出；\n *   - 对小素数先试除，再对剩余部分跑 Pollard-Rho。\n * 复杂度：期望 O(n^{1/4}) 每个因子。\n */\n\n// 快速幂（__int128）\ni128 pow128(i128 a, i128 b, i128 mod) {\n    i128 r = 1; a %= mod;\n    while (b) { if (b & 1) r = r * a % mod; a = a * a % mod; b >>= 1; }\n    return r;\n}\n\n// Miller-Rabin 确定性判定（n < 2^64）\nbool isPrime(ull n) {\n    if (n <= 1) return false;\n    if (n <= 3) return true;\n    if (n % 2 == 0) return false;\n    ull d = n - 1;\n    int r = 0;\n    while (d % 2 == 0) { d /= 2; r++; }\n    for (ull a : {2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31}) {\n        if (a >= n) continue;\n        i128 x = pow128(a, d, n);\n        if (x == 1 || x == n - 1) continue;\n        bool composite = true;\n        for (int i = 0; i < r - 1; i++) {\n            x = x * x % n;\n            if (x == n - 1) { composite = false; break; }\n        }\n        if (composite) return false;\n    }\n    return true;\n}\n\n// Pollard-Rho 找一个非平凡因子\null pollardRho(ull n) {\n    if (n % 2 == 0) return 2;\n    mt19937_64 rng(chrono::steady_clock::now().time_since_epoch().count());\n    while (true) {\n        ull c = rng() % (n - 1) + 1;\n        ull x = rng() % n, y = x;\n        ull d = 1;\n        auto f = [&](ull x) -> ull { return ((__int128)x * x + c) % n; };\n        for (int step = 1; ; step <<= 1) {\n            x = y;\n            for (int i = 0; i < step; i++) y = f(y);\n            ull prod = 1;\n            for (int i = 0; i < step; i++) {\n                ull diff = (y > x) ? y - x : x - y;\n                if (diff == 0) break;\n                prod = (__int128)prod * diff % n;\n                if (i % 128 == 127) {\n                    d = __gcd(prod, n);\n                    if (d > 1) return d;\n                }\n                y = f(y);\n            }\n            d = __gcd(prod, n);\n            if (d > 1) return d;\n        }\n    }\n}\n\n// 分解 n，返回所有质因子（含重复），升序\nvector<ull> factorize(ull n) {\n    vector<ull> res;\n    // 试除小素数\n    for (ull p = 2; p * p <= n && p < 1000000; p++) {\n        while (n % p == 0) { res.push_back(p); n /= p; }\n    }\n    if (n == 1) { sort(res.begin(), res.end()); return res; }\n    // 对剩余大数递归分解\n    auto rec = [&](auto& self, ull m) -> void {\n        if (m == 1) return;\n        if (isPrime(m)) { res.push_back(m); return; }\n        ull d = pollardRho(m);\n        self(self, d);\n        self(self, m / d);\n    };\n    rec(rec, n);\n    sort(res.begin(), res.end());\n    return res;\n}\n",
    "comments": "/**\n * Pollard-Rho 大整数质因数分解\n *\n * 用途（牛客多校7 B 题 Simple Math 5 等）：分解 1e18 以内的大整数。\n * 配合 Miller-Rabin 素性测试（见 数学/Miller-Rabin 模板）使用。\n *\n * 前提条件：\n *   - 输入 n ≥ 2，不超过 unsigned long long 范围；\n *   - 使用 __int128 做模乘防溢出；\n *   - 对小素数先试除，再对剩余部分跑 Pollard-Rho。\n * 复杂度：期望 O(n^{1/4}) 每个因子。\n */ // 快速幂（__int128） // Miller-Rabin 确定性判定（n < 2^64） // Pollard-Rho 找一个非平凡因子 // 分解 n，返回所有质因子（含重复），升序 // 试除小素数 // 对剩余大数递归分解",
    "part": "algo",
-   "usageCount": 1,
+   "usageCount": 2,
    "usageContests": [
-    "杭电多校6_牛客7知识点汇总"
+    "杭电多校6_牛客7知识点汇总",
+    "牛客多校8知识点汇总"
    ],
    "compileOk": null
   },
@@ -3144,9 +3148,10 @@
    "code": "﻿#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\n\n/**\n * 博弈 SG 函数模板（Nim + SG + mex 必胜态判定）\n * ------------------------------------------------\n * 要点:\n *   Nim 游戏: 各堆石子异或和 != 0 则先手必胜。\n *   SG 函数:  sg[x] = mex{ sg[y] | x 一步可转移到 y }, 终局 sg[终态] = 0。\n *   多个独立子游戏并行: 总 SG = 各子游戏 SG 的异或, != 0 即先手必胜。\n * 复杂度: O(状态数 * 转移数)（每个状态做一次 mex）。\n * 用途（同算法多用途）:\n *   1) 取石子类（减法游戏）、图上博弈、DAG 上轮流移动棋子;\n *   2) SG 值本身可作计数/判定条件（H2-减数游戏2 一类题目, 常把\"异或是否为 0\"\n *      当作计数条件来数必胜走法/方案数, 而不只是判胜负）;\n *   3) DAG 倒推: 若状态数很多且是 DAG, 按拓扑序从终态倒推 sg, 避免递归爆栈。\n * 前提条件：\n *   - 状态有限，且转移构成 DAG（含环时需特殊处理，否则 SG 递归可能不终止）；\n *   - sg[x]=mex{后继 sg}，终态 sg=0；\n *   - 多独立子游戏整体 sg = 各子游戏 sg 异或，异或非零先手必胜；\n *   - Nim 异或非零必胜；反 Nim / 阶梯 Nim / Moore Nim_k 各有特殊条件（见函数注释）。\n*/\n\n// =====================================================================\n// 减法游戏（取石子）: 每次可从一堆中取 moves 集合中任意一个数量, 取空者负。\n//   sg(x) = mex{ sg(x - m) | m ∈ moves, m <= x },  sg(0) = 0\n// =====================================================================\nclass SubtractionGame {\npublic:\n    int maxState;\n    vector<int> moves;                 // 可减的集合, 如 {1,2,3} 或 {1,3,5,7}\n    vector<int> memo;                  // -1 表示未计算\n    explicit SubtractionGame(int maxState_, const vector<int>& moves_)\n        : maxState(maxState_), moves(moves_), memo(maxState_ + 1, -1) {}\n\n    int sg(int x) {\n        if (x == 0) return memo[0] = 0;\n        if (memo[x] != -1) return memo[x];\n        vector<int> seen;\n        for (int m : moves)\n            if (m <= x)\n                seen.push_back(sg(x - m));\n        sort(seen.begin(), seen.end());\n        int g = 0;\n        // mex: 最小的未出现过的非负整数\n        for (int v : seen) {\n            if (v == g) g++;\n            else if (v > g) break;\n        }\n        return memo[x] = g;\n    }\n};\n\n// 简单全局写法（每局开始前把 memo 重新初始化为 -1）:\n//   vector<int> memo(MAXN, -1);\n//   int sg(int x) {\n//       if (memo[x] != -1) return memo[x];\n//       set<int> st;\n//       for (int m : moves) if (m <= x) st.insert(sg(x - m));\n//       int g = 0;\n//       while (st.count(g)) g++;\n//       return memo[x] = g;\n//   }\n\n// 通用 mex: 输入可达状态的 SG 值集合, 返回最小未出现值\nint mex(const vector<int>& reachable) {\n    vector<int> a = reachable;\n    sort(a.begin(), a.end());\n    int g = 0;\n    for (int v : a) {\n        if (v == g) g++;\n        else if (v > g) break;\n    }\n    return g;\n}\n\n// =====================================================================\n// Nim 游戏: 多堆石子, 每步任选一堆取任意正整数个, 取最后一子者胜。\n// 先手必胜 <=> 各堆石子数异或和 != 0\n// =====================================================================\nbool nimWin(const vector<int>& piles) {\n    int x = 0;\n    for (int p : piles) x ^= p;\n    return x != 0;\n}\n\n// 多个独立子游戏（每个子游戏已有其 SG 值）: 总游戏先手必胜 <=> 异或和 != 0\nbool multiGameWin(const vector<int>& sgs) {\n    int x = 0;\n    for (int g : sgs) x ^= g;\n    return x != 0;\n}\n\n// =====================================================================\n// Nim 变形\n// =====================================================================\n\n// 反 Nim (取最后一子者负):\n//   若所有堆 <=1: 先手必胜 <=> 异或和 == 0 (即 size=1 的堆数为偶);\n//   否则        : 先手必胜 <=> 异或和 != 0 (与正常 Nim 相同)\nbool nimMisereWin(const vector<int>& piles) {\n    int xr = 0; bool allLE1 = true;\n    for (int p : piles) { xr ^= p; if (p > 1) allLE1 = false; }\n    return allLE1 ? (xr == 0) : (xr != 0);\n}\n\n// 阶梯 Nim (Stair Nim): 第 i 级上的物品只能移到 i-1 级, 第 0 级为地面(移出消失)。\n//   等价于只在\"奇数级\"上做正常 Nim (偶数级的移动可被对手对称抵消)。\n//   piles[i] = 第 i 级物品数, 级号从 1 开始 (piles[0] 不用); 返回先手是否必胜\nbool stairNimWin(const vector<int>& piles) {\n    int xr = 0;\n    for (int i = 1; i < (int)piles.size(); i += 2) xr ^= piles[i];\n    return xr != 0;\n}\n\n// Moore's Nim_k (每步最多从 k 堆中取, 每堆取任意正整数个):\n//   先手必败 <=> 每个二进制位上, 各堆该位的 1 的总数都是 (k+1) 的倍数\n//   (即把各堆数按二进制逐位求和, 全部位和对 (k+1) 取模均为 0 则败)\nbool mooreNimWin(const vector<int>& piles, int k) {\n    int m = k + 1;\n    int cnt[32] = {0};\n    for (int p : piles)\n        for (int b = 0; b < 31; b++)\n            if ((p >> b) & 1) cnt[b]++;\n    for (int b = 0; b < 31; b++)\n        if (cnt[b] % m != 0) return true; // 存在非零位 -> 必胜\n    return false;                          // 全零 -> 必败\n}\n\n// =====================================================================\n// 应用注释:\n//   - DAG 博弈: 状态构成 DAG 时, 按拓扑序倒推 sg（后序 DFS 亦可）, 避免深递归;\n//   - H2-减数游戏2: 这类题不仅问胜负, 还可能问\"必胜方案数 / 步数 / 第几个可达态\",\n//     此时把\"异或不为 0\"当作计数条件来枚举与筛选必胜走法;\n//   - 多个子游戏并行（多堆取石子、多枚棋子独立移动）直接异或各子游戏的 sg。\n// =====================================================================\n",
    "comments": "/**\n * 博弈 SG 函数模板（Nim + SG + mex 必胜态判定）\n * ------------------------------------------------\n * 要点:\n *   Nim 游戏: 各堆石子异或和 != 0 则先手必胜。\n *   SG 函数:  sg[x] = mex{ sg[y] | x 一步可转移到 y }, 终局 sg[终态] = 0。\n *   多个独立子游戏并行: 总 SG = 各子游戏 SG 的异或, != 0 即先手必胜。\n * 复杂度: O(状态数 * 转移数)（每个状态做一次 mex）。\n * 用途（同算法多用途）:\n *   1) 取石子类（减法游戏）、图上博弈、DAG 上轮流移动棋子;\n *   2) SG 值本身可作计数/判定条件（H2-减数游戏2 一类题目, 常把\"异或是否为 0\"\n *      当作计数条件来数必胜走法/方案数, 而不只是判胜负）;\n *   3) DAG 倒推: 若状态数很多且是 DAG, 按拓扑序从终态倒推 sg, 避免递归爆栈。\n * 前提条件：\n *   - 状态有限，且转移构成 DAG（含环时需特殊处理，否则 SG 递归可能不终止）；\n *   - sg[x]=mex{后继 sg}，终态 sg=0；\n *   - 多独立子游戏整体 sg = 各子游戏 sg 异或，异或非零先手必胜；\n *   - Nim 异或非零必胜；反 Nim / 阶梯 Nim / Moore Nim_k 各有特殊条件（见函数注释）。\n*/ // ===================================================================== // 减法游戏（取石子）: 每次可从一堆中取 moves 集合中任意一个数量, 取空者负。 //   sg(x) = mex{ sg(x - m) | m ∈ moves, m <= x },  sg(0) = 0 // ===================================================================== // 可减的集合, 如 {1,2,3} 或 {1,3,5,7} // -1 表示未计算 // mex: 最小的未出现过的非负整数 // 简单全局写法（每局开始前把 memo 重新初始化为 -1）: //   vector<int> memo(MAXN, -1); //   int sg(int x) { //       if (memo[x] != -1) return memo[x]; //       set<int> st; //       for (int m : moves) if (m <= x) st.insert(sg(x - m)); //       int g = 0; //       while (st.count(g)) g++; //       return memo[x] = g; //   } // 通用 mex: 输入可达状态的 SG 值集合, 返回最小未出现值 // ===================================================================== // Nim 游戏: 多堆石子, 每步任选一堆取任意正整数个, 取最后一子者胜。 // 先手必胜 <=> 各堆石子数异或和 != 0 // ===================================================================== // 多个独立子游戏（每个子游戏已有其 SG 值）: 总游戏先手必胜 <=> 异或和 != 0 // ===================================================================== // Nim 变形 // ===================================================================== // 反 Nim (取最后一子者负): //   若所有堆 <=1: 先手必胜 <=> 异或和 == 0 (即 size=1 的堆数为偶); //   否则        : 先手必胜 <=> 异或和 != 0 (与正常 Nim 相同) // 阶梯 Nim (Stair Nim): 第 i 级上的物品只能移到 i-1 级, 第 0 级为地面(移出消失)。 //   等价于只在\"奇数级\"上做正常 Nim (偶数级的移动可被对手对称抵消)。 //   piles[i] = 第 i 级物品数, 级号从 1 开始 (piles[0] 不用); 返回先手是否必胜 // Moore's Nim_k (每步最多从 k 堆中取, 每堆取任意正整数个): //   先手必败 <=> 每个二进制位上, 各堆该位的 1 的总数都是 (k+1) 的倍数 //   (即把各堆数按二进制逐位求和, 全部位和对 (k+1) 取模均为 0 则败) // 存在非零位 -> 必胜 // 全零 -> 必败 // ===================================================================== // 应用注释: //   - DAG 博弈: 状态构成 DAG 时, 按拓扑序倒推 sg（后序 DFS 亦可）, 避免深递归; //   - H2-减数游戏2: 这类题不仅问胜负, 还可能问\"必胜方案数 / 步数 / 第几个可达态\", //     此时把\"异或不为 0\"当作计数条件来枚举与筛选必胜走法; //   - 多个子游戏并行（多堆取石子、多枚棋子独立移动）直接异或各子游戏的 sg。 // =====================================================================",
    "part": "algo",
-   "usageCount": 1,
+   "usageCount": 2,
    "usageContests": [
-    "杭电多校7知识点汇总"
+    "杭电多校7知识点汇总",
+    "牛客多校8知识点汇总"
    ],
    "compileOk": null
   },
@@ -5384,6 +5389,189 @@
    "templateIds": [],
    "source": "杭电多校7知识点汇总.md",
    "matchedTemplates": []
+  },
+  {
+   "id": "A",
+   "contest": "牛客多校8知识点汇总",
+   "title": "64位",
+   "difficulty": 0,
+   "algorithms": [],
+   "templateIds": [],
+   "source": "牛客多校8知识点汇总.md",
+   "matchedTemplates": []
+  },
+  {
+   "id": "B",
+   "contest": "牛客多校8知识点汇总",
+   "title": "n²",
+   "difficulty": 0,
+   "algorithms": [],
+   "templateIds": [],
+   "source": "牛客多校8知识点汇总.md",
+   "matchedTemplates": []
+  },
+  {
+   "id": "C",
+   "contest": "牛客多校8知识点汇总",
+   "title": "",
+   "difficulty": 0,
+   "algorithms": [
+    "f(q)",
+    "mod",
+    "f(q)",
+    "Pollard-Rho",
+    "P+1",
+    "Pollard-Rho"
+   ],
+   "templateIds": [],
+   "source": "牛客多校8知识点汇总.md",
+   "matchedTemplates": [
+    "Pollard-Rho大数分解模板"
+   ]
+  },
+  {
+   "id": "D",
+   "contest": "牛客多校8知识点汇总",
+   "title": "图结构 = 星形/三角形",
+   "difficulty": 0,
+   "algorithms": [
+    "O(1)"
+   ],
+   "templateIds": [],
+   "source": "牛客多校8知识点汇总.md",
+   "matchedTemplates": []
+  },
+  {
+   "id": "E",
+   "contest": "牛客多校8知识点汇总",
+   "title": "",
+   "difficulty": 0,
+   "algorithms": [
+    "child",
+    "SA(n)+m)",
+    "SAM"
+   ],
+   "templateIds": [],
+   "source": "牛客多校8知识点汇总.md",
+   "matchedTemplates": [
+    "SAM后缀自动机模板，构造+endpos+线段树应用"
+   ]
+  },
+  {
+   "id": "F",
+   "contest": "牛客多校8知识点汇总",
+   "title": "x,y",
+   "difficulty": 0,
+   "algorithms": [
+    "F(x",
+    "G(x",
+    "log",
+    "LCA(",
+    "HLD)"
+   ],
+   "templateIds": [],
+   "source": "牛客多校8知识点汇总.md",
+   "matchedTemplates": []
+  },
+  {
+   "id": "G",
+   "contest": "牛客多校8知识点汇总",
+   "title": "构造",
+   "difficulty": 0,
+   "algorithms": [
+    "x1y1",
+    "x2y2"
+   ],
+   "templateIds": [],
+   "source": "牛客多校8知识点汇总.md",
+   "matchedTemplates": []
+  },
+  {
+   "id": "H",
+   "contest": "牛客多校8知识点汇总",
+   "title": "n log n",
+   "difficulty": 0,
+   "algorithms": [
+    "x-1",
+    "x+r",
+    "log"
+   ],
+   "templateIds": [],
+   "source": "牛客多校8知识点汇总.md",
+   "matchedTemplates": []
+  },
+  {
+   "id": "I",
+   "contest": "牛客多校8知识点汇总",
+   "title": "贪心/分类讨论",
+   "difficulty": 0,
+   "algorithms": [
+    "Soy"
+   ],
+   "templateIds": [],
+   "source": "牛客多校8知识点汇总.md",
+   "matchedTemplates": []
+  },
+  {
+   "id": "J",
+   "contest": "牛客多校8知识点汇总",
+   "title": "",
+   "difficulty": 0,
+   "algorithms": [
+    "Bruijn",
+    "BEST",
+    "Burnside",
+    "root",
+    "BEST"
+   ],
+   "templateIds": [],
+   "source": "牛客多校8知识点汇总.md",
+   "matchedTemplates": []
+  },
+  {
+   "id": "K",
+   "contest": "牛客多校8知识点汇总",
+   "title": "树→网络流建模，Dinic/MCMF",
+   "difficulty": 0,
+   "algorithms": [
+    "Dinic/MCMF",
+    "MCMF)"
+   ],
+   "templateIds": [],
+   "source": "牛客多校8知识点汇总.md",
+   "matchedTemplates": []
+  },
+  {
+   "id": "L",
+   "contest": "牛客多校8知识点汇总",
+   "title": "值域 0,1,2",
+   "difficulty": 0,
+   "algorithms": [
+    "mex",
+    "O((n+m)log"
+   ],
+   "templateIds": [],
+   "source": "牛客多校8知识点汇总.md",
+   "matchedTemplates": [
+    "博弈SG函数模板，Nim+SG+mex必胜态"
+   ]
+  },
+  {
+   "id": "M",
+   "contest": "牛客多校8知识点汇总",
+   "title": "N log N",
+   "difficulty": 0,
+   "algorithms": [
+    "Trie",
+    "OPT",
+    "log",
+    "Trie)"
+   ],
+   "templateIds": [],
+   "source": "牛客多校8知识点汇总.md",
+   "matchedTemplates": [
+    "字典树模板，字符串前缀匹配+01-Trie最大异或对O(S)"
+   ]
   }
  ],
  "graph": {
@@ -7829,6 +8017,123 @@
     "color": "#94a3b8"
    },
    {
+    "id": "p:A",
+    "type": "problem",
+    "label": "A",
+    "contest": "牛客多校8知识点汇总",
+    "difficulty": 0,
+    "size": 6,
+    "color": "#94a3b8"
+   },
+   {
+    "id": "p:B",
+    "type": "problem",
+    "label": "B",
+    "contest": "牛客多校8知识点汇总",
+    "difficulty": 0,
+    "size": 6,
+    "color": "#94a3b8"
+   },
+   {
+    "id": "p:C",
+    "type": "problem",
+    "label": "C",
+    "contest": "牛客多校8知识点汇总",
+    "difficulty": 0,
+    "size": 6,
+    "color": "#94a3b8"
+   },
+   {
+    "id": "p:D",
+    "type": "problem",
+    "label": "D",
+    "contest": "牛客多校8知识点汇总",
+    "difficulty": 0,
+    "size": 6,
+    "color": "#94a3b8"
+   },
+   {
+    "id": "p:E",
+    "type": "problem",
+    "label": "E",
+    "contest": "牛客多校8知识点汇总",
+    "difficulty": 0,
+    "size": 6,
+    "color": "#94a3b8"
+   },
+   {
+    "id": "p:F",
+    "type": "problem",
+    "label": "F",
+    "contest": "牛客多校8知识点汇总",
+    "difficulty": 0,
+    "size": 6,
+    "color": "#94a3b8"
+   },
+   {
+    "id": "p:G",
+    "type": "problem",
+    "label": "G",
+    "contest": "牛客多校8知识点汇总",
+    "difficulty": 0,
+    "size": 6,
+    "color": "#94a3b8"
+   },
+   {
+    "id": "p:H",
+    "type": "problem",
+    "label": "H",
+    "contest": "牛客多校8知识点汇总",
+    "difficulty": 0,
+    "size": 6,
+    "color": "#94a3b8"
+   },
+   {
+    "id": "p:I",
+    "type": "problem",
+    "label": "I",
+    "contest": "牛客多校8知识点汇总",
+    "difficulty": 0,
+    "size": 6,
+    "color": "#94a3b8"
+   },
+   {
+    "id": "p:J",
+    "type": "problem",
+    "label": "J",
+    "contest": "牛客多校8知识点汇总",
+    "difficulty": 0,
+    "size": 6,
+    "color": "#94a3b8"
+   },
+   {
+    "id": "p:K",
+    "type": "problem",
+    "label": "K",
+    "contest": "牛客多校8知识点汇总",
+    "difficulty": 0,
+    "size": 6,
+    "color": "#94a3b8"
+   },
+   {
+    "id": "p:L",
+    "type": "problem",
+    "label": "L",
+    "contest": "牛客多校8知识点汇总",
+    "difficulty": 0,
+    "size": 6,
+    "color": "#94a3b8"
+   },
+   {
+    "id": "p:M",
+    "type": "problem",
+    "label": "M",
+    "contest": "牛客多校8知识点汇总",
+    "difficulty": 0,
+    "size": 6,
+    "color": "#94a3b8"
+   },
+   {
     "id": "c:缩点",
     "type": "concept",
     "label": "缩点",
@@ -9340,21 +9645,21 @@
     "target": "t:笛卡尔树模板，中序还原+区间最值子树",
     "type": "related",
     "weight": 1,
-    "reason": "共用标签: 倍增,LCA"
+    "reason": "共用标签: LCA,倍增"
    },
    {
     "source": "t:Kruskal重构树模板，边权过程树+倍增LCA",
     "target": "t:LCA最近公共祖先，倍增+Tarjan离线+欧拉序ST表",
     "type": "related",
     "weight": 1,
-    "reason": "共用标签: 倍增,LCA"
+    "reason": "共用标签: LCA,倍增"
    },
    {
     "source": "t:笛卡尔树模板，中序还原+区间最值子树",
     "target": "t:LCA最近公共祖先，倍增+Tarjan离线+欧拉序ST表",
     "type": "related",
     "weight": 1,
-    "reason": "共用标签: 倍增,LCA"
+    "reason": "共用标签: LCA,倍增"
    },
    {
     "source": "t:NTT模板，快速数论变换+卷积",
