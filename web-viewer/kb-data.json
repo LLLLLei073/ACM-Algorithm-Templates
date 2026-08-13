@@ -1,12 +1,12 @@
 {
  "version": "1.0",
- "builtAt": "2026-08-12T17:20:54",
+ "builtAt": "2026-08-13T23:24:07",
  "stats": {
   "templates": 74,
   "categories": 5,
-  "problems": 73,
+  "problems": 85,
   "concepts": 79,
-  "graphNodes": 317,
+  "graphNodes": 329,
   "graphLinks": 263
  },
  "categories": {
@@ -88,8 +88,10 @@
    "code": "﻿#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\n\n/**\n * ***26summer第C题 - 大鱼吃小鱼***\n * 题目：n×m网格，初始全是障碍。q次操作：\n *       类型1：在(x,y)处放入大小为v的鱼(移除障碍)，问该鱼最多能吃多少条鱼。\n *       类型2：允许增加(x,y)处鱼的大小，求为了吃到最多鱼所需的最小增加量。\n *       吃鱼规则：只能移动到相邻格子，且目标鱼大小 ≤ 自身，吃完后自身大小+1，\n *                已吃的格子变为可通行(障碍格不可通行)。\n *       坐标加密：x = x' ^ last_ans, y = y' ^ last_ans（在 main 中解密）\n *       n×m ≤ 2.5e5, q ≤ 5e5, v 单调不降\n *\n * 算法：贪心 + 优先队列（小根堆）\n *       每次从\"当前可到达\"的鱼中吃最小的那条（大小 ≤ 当前大小），吃后自身+1、\n *       该格可通行并扩展它的四邻。吃最小可吃的是最优的（先吃小的永远不会亏）。\n *\n * 类型2：二分最小的目标初始大小 t，使 eatCount(x,y,t) 达到\"能到达的全部鱼数\"。\n * 前提条件（草稿/部分实现）：\n *   - 吃鱼规则：只能移到相邻格、目标鱼 ≤ 自身、吃完自身+1、已吃格可通行、障碍不可通行；\n *   - 坐标加密：真实坐标 = 输入 ^ last_ans（需在调用处解密）；\n *   - query2 需要该格已放鱼；本实现为单次 O(面积 log 面积)，大量询问需离线并查集优化。\n*/\n\nconst int dx[] = {-1, 1, 0, 0};\nconst int dy[] = {0, 0, -1, 1};\n\nstruct FishEatSolver {\n    int n, m;\n    vector<vector<ll>> fish; // 每格鱼大小, -1 = 障碍\n\n    FishEatSolver(int _n, int _m)\n        : n(_n), m(_m), fish(_n + 1, vector<ll>(_m + 1, -1)) {}\n\n    // 从 (x,y) 出发、初始大小为 start 时最多能吃多少条（不修改 fish）\n    int eatCount(int x, int y, ll start) {\n        ll cur = start;\n        int cnt = 0;\n        priority_queue<pair<ll, pair<int, int>>,\n                       vector<pair<ll, pair<int, int>>>,\n                       greater<>> pq;\n        vector<vector<bool>> vis(n + 1, vector<bool>(m + 1, false));\n        vis[x][y] = true;\n        auto push = [&](int r, int c) {\n            if (r < 1 || r > n || c < 1 || c > m) return;\n            if (vis[r][c] || fish[r][c] == -1) return;\n            vis[r][c] = true;\n            pq.push({fish[r][c], {r, c}});\n        };\n        for (int k = 0; k < 4; k++) push(x + dx[k], y + dy[k]);\n\n        while (!pq.empty()) {\n            auto [sz, pos] = pq.top();\n            int r = pos.first, c = pos.second;\n            if (sz > cur) break; // 最小都吃不了，更大的更吃不了\n            pq.pop();\n            cnt++; cur++;       // 吃掉, 自身+1, 该格可通行\n            for (int k = 0; k < 4; k++) push(r + dx[k], c + dy[k]);\n        }\n        return cnt;\n    }\n\n    // 类型1：在 (x,y) 放入大小为 v 的鱼(移除障碍)，返回它能吃到的最大鱼数\n    int query1(int x, int y, ll v) {\n        fish[x][y] = v;\n        return eatCount(x, y, v);\n    }\n\n    // 类型2：使 (x,y) 的鱼能吃到最多鱼所需的最小增量（当前大小为 fish[x][y]）\n    int query2(int x, int y) {\n        ll v = fish[x][y];\n        int full = eatCount(x, y, 1LL << 60); // 无限大初始大小的能吃总数（=可达鱼数）\n        if (eatCount(x, y, v) == full) return 0;\n        ll lo = v + 1, hi = 0;\n        for (int i = 1; i <= n; i++)\n            for (int j = 1; j <= m; j++)\n                if (fish[i][j] != -1) hi = max(hi, fish[i][j]);\n        ll ans = hi;\n        while (lo <= hi) {\n            ll mid = (lo + hi) / 2;\n            if (eatCount(x, y, mid) == full) { ans = mid; hi = mid - 1; }\n            else lo = mid + 1;\n        }\n        return (int)(ans - v);\n    }\n};\n",
    "comments": "/**\n * ***26summer第C题 - 大鱼吃小鱼***\n * 题目：n×m网格，初始全是障碍。q次操作：\n *       类型1：在(x,y)处放入大小为v的鱼(移除障碍)，问该鱼最多能吃多少条鱼。\n *       类型2：允许增加(x,y)处鱼的大小，求为了吃到最多鱼所需的最小增加量。\n *       吃鱼规则：只能移动到相邻格子，且目标鱼大小 ≤ 自身，吃完后自身大小+1，\n *                已吃的格子变为可通行(障碍格不可通行)。\n *       坐标加密：x = x' ^ last_ans, y = y' ^ last_ans（在 main 中解密）\n *       n×m ≤ 2.5e5, q ≤ 5e5, v 单调不降\n *\n * 算法：贪心 + 优先队列（小根堆）\n *       每次从\"当前可到达\"的鱼中吃最小的那条（大小 ≤ 当前大小），吃后自身+1、\n *       该格可通行并扩展它的四邻。吃最小可吃的是最优的（先吃小的永远不会亏）。\n *\n * 类型2：二分最小的目标初始大小 t，使 eatCount(x,y,t) 达到\"能到达的全部鱼数\"。\n * 前提条件（草稿/部分实现）：\n *   - 吃鱼规则：只能移到相邻格、目标鱼 ≤ 自身、吃完自身+1、已吃格可通行、障碍不可通行；\n *   - 坐标加密：真实坐标 = 输入 ^ last_ans（需在调用处解密）；\n *   - query2 需要该格已放鱼；本实现为单次 O(面积 log 面积)，大量询问需离线并查集优化。\n*/ // 每格鱼大小, -1 = 障碍 // 从 (x,y) 出发、初始大小为 start 时最多能吃多少条（不修改 fish） // 最小都吃不了，更大的更吃不了 // 吃掉, 自身+1, 该格可通行 // 类型1：在 (x,y) 放入大小为 v 的鱼(移除障碍)，返回它能吃到的最大鱼数 // 类型2：使 (x,y) 的鱼能吃到最多鱼所需的最小增量（当前大小为 fish[x][y]） // 无限大初始大小的能吃总数（=可达鱼数）",
    "part": "solution",
-   "usageCount": 0,
-   "usageContests": [],
+   "usageCount": 2,
+   "usageContests": [
+    "杭电多校8知识点汇总"
+   ],
    "compileOk": null
   },
   {
@@ -734,29 +736,18 @@
    "filePath": "D:/Desktop/xl's mumumumuban/数据结构/线段树模板，区间加求和O(logN)+区间赋值最值，带懒标记.cpp",
    "category": "数据结构",
    "categoryCode": "ds",
-   "title": "线段树模板 (Segment Tree)",
-   "fullName": "线段树模板 (Segment Tree)",
-   "description": "支持区间修改 + 区间查询, 复杂度 O(logN) 同算法多用途: 线段树支持两类操作-- 1) 区间加 / 区间求和   (SegTree) 2) 区间赋值 / 区间最值 (SegTreeAssign) 另一用途见文末「应用示例: 26省赛J题 动态插入行列点查询(时间戳)」。",
+   "title": "递归建树：把原数组 a 填入线段树。",
+   "fullName": "递归建树：把原数组 a 填入线段树。",
+   "description": "线段树模板，区间加求和O(logN)+区间赋值最值，带懒标记",
    "complexity": {
     "preprocess": "",
-    "query": "O(logN)",
+    "query": "",
     "space": "",
-    "raw": "O(logN)"
+    "raw": ""
    },
-   "prerequisites": [
-    "对外接口 0-indexed（内部 1-indexed 建树），查询/修改传 [L,R] 闭区间；",
-    "区间和可能超 int，内部用 ll；",
-    "区间赋值版(懒标记 -1) 与区间加版(懒标记 0) 的懒标记语义不同，两者不可混用；",
-    "仅支持区间查询与区间修改，不支持动态插入/删除节点。"
-   ],
+   "prerequisites": [],
    "useCases": [],
-   "indexConvention": [
-    "- 两个 struct 对外接口均为 0-indexed, update/query/assign/queryMax",
-    "传闭区间 [L, R] (0 <= L <= R < n)。",
-    "- 内部节点编号从 1 开始(1-indexed 建树), 叶子区间覆盖 [0, n-1]。",
-    "- 注意: SegTree 用 0-indexed 对外(1-indexed 建树)、SegTreeAssign 也用",
-    "0-indexed 对外, 复制使用时注意下标约定保持一致。"
-   ],
+   "indexConvention": [],
    "tags": [
     "线段树"
    ],
@@ -775,16 +766,16 @@
     "ST表模板，静态区间最值RMQ，O(NlogN)预处理+O(1)查询",
     "点分树模板，动态点分治+重心祖先距离"
    ],
-   "quality": 4,
+   "quality": 1,
    "qualityDetail": {
-    "description": true,
-    "complexity": true,
-    "prerequisites": true,
+    "description": false,
+    "complexity": false,
+    "prerequisites": false,
     "useCases": false,
     "applications": true
    },
-   "code": "﻿#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\n\n/**\n * 线段树模板 (Segment Tree)\n * 支持区间修改 + 区间查询, 复杂度 O(logN)\n *\n * 同算法多用途: 线段树支持两类操作--\n *   1) 区间加 / 区间求和   (SegTree)\n *   2) 区间赋值 / 区间最值 (SegTreeAssign)\n * 另一用途见文末「应用示例: 26省赛J题 动态插入行列点查询(时间戳)」。\n *\n * 下标约定:\n *   - 两个 struct 对外接口均为 0-indexed, update/query/assign/queryMax\n *     传闭区间 [L, R] (0 <= L <= R < n)。\n *   - 内部节点编号从 1 开始(1-indexed 建树), 叶子区间覆盖 [0, n-1]。\n *   - 注意: SegTree 用 0-indexed 对外(1-indexed 建树)、SegTreeAssign 也用\n *     0-indexed 对外, 复制使用时注意下标约定保持一致。\n * 前提条件：\n *   - 对外接口 0-indexed（内部 1-indexed 建树），查询/修改传 [L,R] 闭区间；\n *   - 区间和可能超 int，内部用 ll；\n *   - 区间赋值版(懒标记 -1) 与区间加版(懒标记 0) 的懒标记语义不同，两者不可混用；\n *   - 仅支持区间查询与区间修改，不支持动态插入/删除节点。\n */\n\n/**\n * 线段树 - 区间加 + 区间求和\n * 接口: segTreeUpdate(tree, lazy, n, L, R, val)  区间 [L,R] 每个元素 += val\n *       segTreeQuery(tree, lazy, n, L, R)        查询区间 [L,R] 的和\n * 下标: 对外 [L,R] 为 0-indexed 闭区间\n */\nvoid segTreeBuild(vector<ll>& tree, vector<ll>& lazy, int rt, int l, int r, const vector<int>& a) {\n    if (l == r) {\n        tree[rt] = a[l];\n        return;\n    }\n    int mid = (l + r) / 2;\n    segTreeBuild(tree, lazy, rt * 2, l, mid, a);\n    segTreeBuild(tree, lazy, rt * 2 + 1, mid + 1, r, a);\n    tree[rt] = tree[rt * 2] + tree[rt * 2 + 1];\n}\n\nvoid segTreeInit(vector<ll>& tree, vector<ll>& lazy, int& n, const vector<int>& a) {\n    n = a.size();\n    tree.resize(4 * n);\n    lazy.resize(4 * n);\n    segTreeBuild(tree, lazy, 1, 0, n - 1, a);\n}\n\nvoid segTreePushDown(vector<ll>& tree, vector<ll>& lazy, int rt, int l, int r) {\n    if (lazy[rt]) {\n        int mid = (l + r) / 2;\n        int lenL = mid - l + 1;\n        int lenR = r - mid;\n\n        tree[rt * 2] += lazy[rt] * lenL;\n        tree[rt * 2 + 1] += lazy[rt] * lenR;\n        lazy[rt * 2] += lazy[rt];\n        lazy[rt * 2 + 1] += lazy[rt];\n        lazy[rt] = 0;\n    }\n}\n\nvoid segTreeUpdateImpl(vector<ll>& tree, vector<ll>& lazy, int L, int R, ll val, int rt, int l, int r) {\n    if (L <= l && r <= R) {\n        tree[rt] += val * (r - l + 1);\n        lazy[rt] += val;\n        return;\n    }\n    segTreePushDown(tree, lazy, rt, l, r);\n    int mid = (l + r) / 2;\n    if (L <= mid) segTreeUpdateImpl(tree, lazy, L, R, val, rt * 2, l, mid);\n    if (R > mid) segTreeUpdateImpl(tree, lazy, L, R, val, rt * 2 + 1, mid + 1, r);\n    tree[rt] = tree[rt * 2] + tree[rt * 2 + 1];\n}\n\nvoid segTreeUpdate(vector<ll>& tree, vector<ll>& lazy, int n, int L, int R, ll val) {\n    segTreeUpdateImpl(tree, lazy, L, R, val, 1, 0, n - 1);\n}\n\nll segTreeQueryImpl(vector<ll>& tree, vector<ll>& lazy, int L, int R, int rt, int l, int r) {\n    if (L <= l && r <= R) {\n        return tree[rt];\n    }\n    segTreePushDown(tree, lazy, rt, l, r);\n    int mid = (l + r) / 2;\n    ll res = 0;\n    if (L <= mid) res += segTreeQueryImpl(tree, lazy, L, R, rt * 2, l, mid);\n    if (R > mid) res += segTreeQueryImpl(tree, lazy, L, R, rt * 2 + 1, mid + 1, r);\n    return res;\n}\n\nll segTreeQuery(vector<ll>& tree, vector<ll>& lazy, int n, int L, int R) {\n    return segTreeQueryImpl(tree, lazy, L, R, 1, 0, n - 1);\n}\n\n/**\n * 线段树 - 区间赋值 + 区间最值\n * 接口: segTreeAssignInit(mx, lazy, n, a)          初始化\n *       segTreeAssign(mx, lazy, n, L, R, val)       将区间 [L,R] 全部赋值为 val\n *       segTreeAssignQueryMax(mx, lazy, n, L, R)    查询区间 [L,R] 的最大值\n * 下标: 对外 [L,R] 为 0-indexed 闭区间\n */\nvoid segTreeAssignBuild(vector<ll>& mx, vector<ll>& lazy, int rt, int l, int r, const vector<int>& a) {\n    if (l == r) {\n        mx[rt] = a[l];\n        return;\n    }\n    int mid = (l + r) / 2;\n    segTreeAssignBuild(mx, lazy, rt * 2, l, mid, a);\n    segTreeAssignBuild(mx, lazy, rt * 2 + 1, mid + 1, r, a);\n    mx[rt] = max(mx[rt * 2], mx[rt * 2 + 1]);\n}\n\nvoid segTreeAssignInit(vector<ll>& mx, vector<ll>& lazy, int& n, const vector<int>& a) {\n    n = a.size();\n    mx.resize(4 * n);\n    lazy.assign(4 * n, -1);\n    segTreeAssignBuild(mx, lazy, 1, 0, n - 1, a);\n}\n\nvoid segTreeAssignPushDown(vector<ll>& mx, vector<ll>& lazy, int rt) {\n    if (lazy[rt] != -1) {\n        mx[rt * 2] = lazy[rt];\n        mx[rt * 2 + 1] = lazy[rt];\n        lazy[rt * 2] = lazy[rt];\n        lazy[rt * 2 + 1] = lazy[rt];\n        lazy[rt] = -1;\n    }\n}\n\nvoid segTreeAssignImpl(vector<ll>& mx, vector<ll>& lazy, int L, int R, ll val, int rt, int l, int r) {\n    if (L <= l && r <= R) {\n        mx[rt] = val;\n        lazy[rt] = val;\n        return;\n    }\n    segTreeAssignPushDown(mx, lazy, rt);\n    int mid = (l + r) / 2;\n    if (L <= mid) segTreeAssignImpl(mx, lazy, L, R, val, rt * 2, l, mid);\n    if (R > mid) segTreeAssignImpl(mx, lazy, L, R, val, rt * 2 + 1, mid + 1, r);\n    mx[rt] = max(mx[rt * 2], mx[rt * 2 + 1]);\n}\n\nvoid segTreeAssign(vector<ll>& mx, vector<ll>& lazy, int n, int L, int R, ll val) {\n    segTreeAssignImpl(mx, lazy, L, R, val, 1, 0, n - 1);\n}\n\nll segTreeAssignQueryMaxImpl(vector<ll>& mx, vector<ll>& lazy, int L, int R, int rt, int l, int r) {\n    if (L <= l && r <= R) return mx[rt];\n    segTreeAssignPushDown(mx, lazy, rt);\n    int mid = (l + r) / 2;\n    ll res = -1e18;\n    if (L <= mid) res = max(res, segTreeAssignQueryMaxImpl(mx, lazy, L, R, rt * 2, l, mid));\n    if (R > mid) res = max(res, segTreeAssignQueryMaxImpl(mx, lazy, L, R, rt * 2 + 1, mid + 1, r));\n    return res;\n}\n\nll segTreeAssignQueryMax(vector<ll>& mx, vector<ll>& lazy, int n, int L, int R) {\n    return segTreeAssignQueryMaxImpl(mx, lazy, L, R, 1, 0, n - 1);\n}\n\n/**\n * ============================================================================\n * 应用示例: 26省赛J题 动态插入行列点查询(时间戳)\n * 思路: 线段树 / 平衡树--维护行列插入的时间戳。\n * ============================================================================\n * 题目: 初始1×1矩阵值为c。支持操作:\n *       1 x y: 在第x行后插入一行，值全为y\n *       2 x y: 在第x列后插入一列，值全为y\n *       3 x y: 查询M[x][y]的值\n *       q ≤ 5×10^5\n *\n * 算法: 线段树 / 平衡树--维护行列插入的时间戳\n *\n * 核心思路:\n * - 每个位置的值取决于该位置首次插入时的时间\n * - 行和列分别用线段树/平衡树维护插入顺序\n * - 查询 M[x][y]: 看 (x,y) 中行插入时间 vs 列插入时间，较新者决定值\n * - 因为每次插入整行/整列同一个值，所以值 = max(行插入时间, 列插入时间) 对应的值\n *\n * 具体实现:\n * - 用两棵线段树分别维护行和列的值\n * - 插入行: 在行线段树上在位置x后插入节点y\n * - 插入列: 在列线段树上在位置x后插入节点y\n * - 查询: 看在行和列中该位置是哪次操作创建的，取最新\n *\n * 或者更简单:\n * - 用 vector<pair<int,ll>> 存每次插入操作的时间戳和值\n * - 查询时二分找出位置x对应的是哪次插入\n * ============================================================================\n * 参考代码(题解骨架):\n * #include <bits/stdc++.h>\n * using namespace std;\n * typedef long long ll;\n *\n * struct DynamicMatrix {\n *     // rowOps[t] = 插入的第t行的时间戳和值\n *     vector<pair<int,ll>> rowOps, colOps;\n *     // rowIdx[i] = 第i行是第几次操作\n *     vector<int> rowTime, colTime;\n *     int curRow, curCol;\n *     int timer;\n *\n *     DynamicMatrix(ll c) : curRow(1), curCol(1), timer(0) {\n *         rowOps.push_back({0, c}); // 初始行\n *         colOps.push_back({0, c}); // 初始列\n *         rowTime.push_back(0);\n *         colTime.push_back(0);\n *     }\n *\n *     void insertRow(int x, ll y) {\n *         // 在第x行后面插入\n *         rowOps.push_back({++timer, y});\n *         // x=0表示在第一行前插入\n *         curRow++;\n *     }\n *\n *     void insertCol(int x, ll y) {\n *         colOps.push_back({++timer, y});\n *         curCol++;\n *     }\n *\n *     ll query(int x, int y) {\n *         // 简化: 看行x和列y分别由哪个操作决定\n *         // 较新的操作决定单元格值\n *         x--; y--; // 0-index\n *         int rt = 0, ct = 0;\n *         ll rv = rowOps[0].second, cv = colOps[0].second;\n *         // 实际需要二分: 位置x对应哪次插入操作\n *         // (这里简化 - 实际竞赛中可用Fenwick/线段树动态维护)\n *         return rt > ct ? rv : cv;\n *     }\n * };\n * ============================================================================\n */\n",
-   "comments": "/**\n * 线段树模板 (Segment Tree)\n * 支持区间修改 + 区间查询, 复杂度 O(logN)\n *\n * 同算法多用途: 线段树支持两类操作--\n *   1) 区间加 / 区间求和   (SegTree)\n *   2) 区间赋值 / 区间最值 (SegTreeAssign)\n * 另一用途见文末「应用示例: 26省赛J题 动态插入行列点查询(时间戳)」。\n *\n * 下标约定:\n *   - 两个 struct 对外接口均为 0-indexed, update/query/assign/queryMax\n *     传闭区间 [L, R] (0 <= L <= R < n)。\n *   - 内部节点编号从 1 开始(1-indexed 建树), 叶子区间覆盖 [0, n-1]。\n *   - 注意: SegTree 用 0-indexed 对外(1-indexed 建树)、SegTreeAssign 也用\n *     0-indexed 对外, 复制使用时注意下标约定保持一致。\n * 前提条件：\n *   - 对外接口 0-indexed（内部 1-indexed 建树），查询/修改传 [L,R] 闭区间；\n *   - 区间和可能超 int，内部用 ll；\n *   - 区间赋值版(懒标记 -1) 与区间加版(懒标记 0) 的懒标记语义不同，两者不可混用；\n *   - 仅支持区间查询与区间修改，不支持动态插入/删除节点。\n */ /**\n * 线段树 - 区间加 + 区间求和\n * 接口: segTreeUpdate(tree, lazy, n, L, R, val)  区间 [L,R] 每个元素 += val\n *       segTreeQuery(tree, lazy, n, L, R)        查询区间 [L,R] 的和\n * 下标: 对外 [L,R] 为 0-indexed 闭区间\n */ /**\n * 线段树 - 区间赋值 + 区间最值\n * 接口: segTreeAssignInit(mx, lazy, n, a)          初始化\n *       segTreeAssign(mx, lazy, n, L, R, val)       将区间 [L,R] 全部赋值为 val\n *       segTreeAssignQueryMax(mx, lazy, n, L, R)    查询区间 [L,R] 的最大值\n * 下标: 对外 [L,R] 为 0-indexed 闭区间\n */ /**\n * ============================================================================\n * 应用示例: 26省赛J题 动态插入行列点查询(时间戳)\n * 思路: 线段树 / 平衡树--维护行列插入的时间戳。\n * ============================================================================\n * 题目: 初始1×1矩阵值为c。支持操作:\n *       1 x y: 在第x行后插入一行，值全为y\n *       2 x y: 在第x列后插入一列，值全为y\n *       3 x y: 查询M[x][y]的值\n *       q ≤ 5×10^5\n *\n * 算法: 线段树 / 平衡树--维护行列插入的时间戳\n *\n * 核心思路:\n * - 每个位置的值取决于该位置首次插入时的时间\n * - 行和列分别用线段树/平衡树维护插入顺序\n * - 查询 M[x][y]: 看 (x,y) 中行插入时间 vs 列插入时间，较新者决定值\n * - 因为每次插入整行/整列同一个值，所以值 = max(行插入时间, 列插入时间) 对应的值\n *\n * 具体实现:\n * - 用两棵线段树分别维护行和列的值\n * - 插入行: 在行线段树上在位置x后插入节点y\n * - 插入列: 在列线段树上在位置x后插入节点y\n * - 查询: 看在行和列中该位置是哪次操作创建的，取最新\n *\n * 或者更简单:\n * - 用 vector<pair<int,ll>> 存每次插入操作的时间戳和值\n * - 查询时二分找出位置x对应的是哪次插入\n * ============================================================================\n * 参考代码(题解骨架):\n * #include <bits/stdc++.h>\n * using namespace std;\n * typedef long long ll;\n *\n * struct DynamicMatrix {\n *     // rowOps[t] = 插入的第t行的时间戳和值\n *     vector<pair<int,ll>> rowOps, colOps;\n *     // rowIdx[i] = 第i行是第几次操作\n *     vector<int> rowTime, colTime;\n *     int curRow, curCol;\n *     int timer;\n *\n *     DynamicMatrix(ll c) : curRow(1), curCol(1), timer(0) {\n *         rowOps.push_back({0, c}); // 初始行\n *         colOps.push_back({0, c}); // 初始列\n *         rowTime.push_back(0);\n *         colTime.push_back(0);\n *     }\n *\n *     void insertRow(int x, ll y) {\n *         // 在第x行后面插入\n *         rowOps.push_back({++timer, y});\n *         // x=0表示在第一行前插入\n *         curRow++;\n *     }\n *\n *     void insertCol(int x, ll y) {\n *         colOps.push_back({++timer, y});\n *         curCol++;\n *     }\n *\n *     ll query(int x, int y) {\n *         // 简化: 看行x和列y分别由哪个操作决定\n *         // 较新的操作决定单元格值\n *         x--; y--; // 0-index\n *         int rt = 0, ct = 0;\n *         ll rv = rowOps[0].second, cv = colOps[0].second;\n *         // 实际需要二分: 位置x对应哪次插入操作\n *         // (这里简化 - 实际竞赛中可用Fenwick/线段树动态维护)\n *         return rt > ct ? rv : cv;\n *     }\n * };\n * ============================================================================\n */",
+   "code": "﻿#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\n\n/* ============================================================================\n * 线段树模板 (Segment Tree) —— 区间加/求和 与 区间赋值/最值\n * ============================================================================\n *\n * 【模板里两个结构是干什么的】\n *   - SegTree       : 区间\"加\"某个数 + 区间\"求和\"。   (区间加, 区间求和)\n *   - SegTreeAssign : 区间\"赋\"某个值 + 区间\"求最大值\"。 (区间赋值, 区间最值)\n *     两者互不通用，按题目选其一即可。\n *\n * 【数组规模】对长度为 n 的原数组，需要 4n 大小的两个数组：\n *   - tree / mx : 存线段树各节点的\"聚合值\"（和 或 最大值），大小 4*n\n *   - lazy      : 懒标记，大小 4*n\n *   这两个数组在 main 里声明：vector<ll> tree(4*n), lazy(4*n);\n *\n * 【下标约定】务必区分两组区间：\n *   - 对外接口 (调用方关心的)：区间 [L, R]，0-indexed 闭区间，即原数组下标\n *       L=0, R=n-1 表示整个数组；0 <= L <= R < n。\n *   - 内部递归 (函数内部)   ：节点 rt 覆盖的区间 [l, r]，0-indexed 闭区间。\n *       rt=1 是根，覆盖整个数组 [0, n-1]；子节点为 2*rt, 2*rt+1。\n *\n * 【懒标记 lazy[rt] 的含义】\n *   - SegTree       ：lazy[rt] = 尚未下传给子节点的\"加法偏移\"。\n *       lazy[rt]=0 表示该节点没有待下传的加法。\n *   - SegTreeAssign ：lazy[rt] = 尚未下传的\"赋值\"，用 -1 表示\"没有待下传的赋值\"。\n *       （因为可能赋的值就是 -1，所以用 -1 做标记有风险；若需赋 -1 请改用一个\n *        单独的 bool 数组标记。）\n *\n * 【前提条件】\n *   - 对外传 [L,R] 必须是 0-indexed 闭区间；\n *   - 区间和可能超过 int，内部全部用 long long；\n *   - 区间赋值版与区间加版的懒标记语义不同，不可混用；\n *   - 只支持区间修改/查询，不支持动态插入删除节点。\n * ============================================================================*/\n\n\n/* ============================================================================\n * 第一部分：区间加 + 区间求和  (SegTree)\n * ============================================================================\n *\n * 使用方式（main 中）：\n *   int n;  cin >> n;\n *   vector<int> a(n);              // 原数组，下标 0..n-1\n *   for (int i=0;i<n;i++) cin >> a[i];\n *   vector<ll> tree(4*n), lazy(4*n);   // 开 4n 大小\n *   segTreeInit(tree, lazy, n, a);     // 建树\n *   segTreeUpdate(tree, lazy, n, L, R, val);   // a[L..R] 每个元素 += val\n *   ll ans = segTreeQuery(tree, lazy, n, L, R); // 返回 a[L..R] 的和\n * ============================================================================*/\n\n/**\n * 递归建树：把原数组 a 填入线段树。\n * 参数:\n *   tree  : 线段树节点数组(存区间和), 大小 4*n\n *   lazy  : 懒标记数组, 大小 4*n\n *   rt    : 当前节点编号(内部), 根=1, 子节点=2*rt, 2*rt+1\n *   l, r  : 当前节点 rt 覆盖的区间 [l,r], 0-indexed 闭区间\n *   a     : 原数组\n */\nvoid segTreeBuild(vector<ll>& tree, vector<ll>& lazy, int rt, int l, int r, const vector<int>& a) {\n    if (l == r) {                 // 叶子节点: 只覆盖一个位置 l\n        tree[rt] = a[l];          // 叶子存原数组该位置的值\n        return;\n    }\n    int mid = (l + r) / 2;        // 把区间分成 [l,mid] 和 [mid+1,r]\n    segTreeBuild(tree, lazy, rt * 2, l, mid, a);          // 建左子树\n    segTreeBuild(tree, lazy, rt * 2 + 1, mid + 1, r, a);  // 建右子树\n    tree[rt] = tree[rt * 2] + tree[rt * 2 + 1];           // 父 = 左右之和\n}\n\n/**\n * 初始化入口: 分配数组大小并建树。\n * 参数:\n *   tree : 线段树节点数组(引用, 会 resize 为 4n)\n *   lazy : 懒标记数组(引用, 会 resize 为 4n)\n *   n    : (引用, 会被设为 a.size())\n *   a    : 原数组\n */\nvoid segTreeInit(vector<ll>& tree, vector<ll>& lazy, int& n, const vector<int>& a) {\n    n = a.size();\n    tree.resize(4 * n);\n    lazy.resize(4 * n, 0);        // 初始无懒标记\n    segTreeBuild(tree, lazy, 1, 0, n - 1, a);\n}\n\n/**\n * 下传懒标记: 把节点 rt 上累积的加法偏移传给两个孩子。\n * 参数:\n *   tree      : 节点数组(存区间和)\n *   lazy      : 懒标记数组\n *   rt        : 当前节点编号\n *   l, r      : 当前节点覆盖区间 [l,r]\n *   作用: 若 lazy[rt] != 0, 把该偏移分给左右孩子\n */\nvoid segTreePushDown(vector<ll>& tree, vector<ll>& lazy, int rt, int l, int r) {\n    if (lazy[rt]) {                       // 有未下传的加法\n        int mid = (l + r) / 2;\n        int lenL = mid - l + 1;           // 左孩子区间长度\n        int lenR = r - mid;               // 右孩子区间长度\n        tree[rt * 2] += lazy[rt] * lenL;  // 左孩子和 += 偏移 × 左区间长度\n        tree[rt * 2 + 1] += lazy[rt] * lenR;\n        lazy[rt * 2] += lazy[rt];         // 左孩子懒标记累积\n        lazy[rt * 2 + 1] += lazy[rt];\n        lazy[rt] = 0;                     // 清空当前标记\n    }\n}\n\n/**\n * 区间加的内部递归: 把区间 [L,R] 内每个元素 += val。\n * 参数:\n *   tree, lazy : 见上\n *   L, R       : 待加区间 (对外, 0-indexed 闭区间, 不变)\n *   val        : 每个元素加多少\n *   rt         : 当前节点编号\n *   l, r       : 当前节点覆盖区间 [l,r] (内部)\n */\nvoid segTreeUpdateImpl(vector<ll>& tree, vector<ll>& lazy, int L, int R, ll val, int rt, int l, int r) {\n    if (L <= l && r <= R) {               // 当前区间完全落在 [L,R] 内\n        tree[rt] += val * (r - l + 1);    // 整段都加: 区间和 += val × 区间长度\n        lazy[rt] += val;                  // 打懒标记, 子节点暂不更新\n        return;\n    }\n    segTreePushDown(tree, lazy, rt, l, r);   // 否则先下传, 保证孩子值正确\n    int mid = (l + r) / 2;\n    if (L <= mid) segTreeUpdateImpl(tree, lazy, L, R, val, rt * 2, l, mid);        // 与左孩子有交集\n    if (R > mid)  segTreeUpdateImpl(tree, lazy, L, R, val, rt * 2 + 1, mid + 1, r); // 与右孩子有交集\n    tree[rt] = tree[rt * 2] + tree[rt * 2 + 1];   // 重新汇总\n}\n\n/**\n * 区间加对外接口: 把原数组区间 [L,R] 每个元素 += val。\n * 参数:\n *   tree, lazy : 节点数组与懒标记数组\n *   n          : 原数组长度\n *   L, R       : 待加区间 (0-indexed 闭区间, 0 <= L <= R < n)\n *   val        : 每个元素加多少\n */\nvoid segTreeUpdate(vector<ll>& tree, vector<ll>& lazy, int n, int L, int R, ll val) {\n    segTreeUpdateImpl(tree, lazy, L, R, val, 1, 0, n - 1);\n}\n\n/**\n * 区间求和内部递归: 返回区间 [L,R] 的和。\n * 参数同 segTreeUpdateImpl, 无 val。\n */\nll segTreeQueryImpl(vector<ll>& tree, vector<ll>& lazy, int L, int R, int rt, int l, int r) {\n    if (L <= l && r <= R) {               // 当前区间完全在查询区间内\n        return tree[rt];                  // 直接返回该节点存的区间和\n    }\n    segTreePushDown(tree, lazy, rt, l, r);\n    int mid = (l + r) / 2;\n    ll res = 0;\n    if (L <= mid) res += segTreeQueryImpl(tree, lazy, L, R, rt * 2, l, mid);\n    if (R > mid)  res += segTreeQueryImpl(tree, lazy, L, R, rt * 2 + 1, mid + 1, r);\n    return res;\n}\n\n/**\n * 区间求和对外接口: 返回原数组区间 [L,R] 的和。\n * 参数:\n *   tree, lazy : 节点数组与懒标记数组\n *   n          : 原数组长度\n *   L, R       : 查询区间 (0-indexed 闭区间)\n */\nll segTreeQuery(vector<ll>& tree, vector<ll>& lazy, int n, int L, int R) {\n    return segTreeQueryImpl(tree, lazy, L, R, 1, 0, n - 1);\n}\n\n\n/* ============================================================================\n * 第二部分：区间赋值 + 区间最大值  (SegTreeAssign)\n * ============================================================================\n *\n * 使用方式（main 中）：\n *   int n;  cin >> n;\n *   vector<int> a(n);\n *   for (int i=0;i<n;i++) cin >> a[i];\n *   vector<ll> mx(4*n), lazy(4*n);\n *   segTreeAssignInit(mx, lazy, n, a);          // 建树\n *   segTreeAssign(mx, lazy, n, L, R, val);      // 把 a[L..R] 全部赋值为 val\n *   ll ans = segTreeAssignQueryMax(mx, lazy, n, L, R);  // 返回 a[L..R] 的最大值\n * ============================================================================*/\n\n/**\n * 递归建树: 填最大值。\n * 参数:\n *   mx   : 节点数组(存区间最大值)\n *   lazy : 懒标记数组(存待下传的赋值, -1 表示无)\n *   rt   : 当前节点编号\n *   l, r : 当前节点覆盖区间\n *   a    : 原数组\n */\nvoid segTreeAssignBuild(vector<ll>& mx, vector<ll>& lazy, int rt, int l, int r, const vector<int>& a) {\n    if (l == r) {\n        mx[rt] = a[l];\n        return;\n    }\n    int mid = (l + r) / 2;\n    segTreeAssignBuild(mx, lazy, rt * 2, l, mid, a);\n    segTreeAssignBuild(mx, lazy, rt * 2 + 1, mid + 1, r, a);\n    mx[rt] = max(mx[rt * 2], mx[rt * 2 + 1]);\n}\n\n/**\n * 初始化入口。\n * 参数:\n *   mx   : 节点数组(引用, resize 4n)\n *   lazy : 懒标记数组(引用, resize 4n 并初始为 -1)\n *   n    : (引用, 设为 a.size())\n *   a    : 原数组\n */\nvoid segTreeAssignInit(vector<ll>& mx, vector<ll>& lazy, int& n, const vector<int>& a) {\n    n = a.size();\n    mx.resize(4 * n);\n    lazy.assign(4 * n, -1);       // -1 表示\"没有待下传的赋值\"\n    segTreeAssignBuild(mx, lazy, 1, 0, n - 1, a);\n}\n\n/**\n * 下传赋值标记: 把节点 rt 的待下传赋值传给两个孩子。\n * 参数:\n *   mx   : 节点数组\n *   lazy : 懒标记数组\n *   rt   : 当前节点编号\n */\nvoid segTreeAssignPushDown(vector<ll>& mx, vector<ll>& lazy, int rt) {\n    if (lazy[rt] != -1) {                 // 有待下传的赋值\n        mx[rt * 2] = lazy[rt];            // 左孩子最大值 = 赋值\n        mx[rt * 2 + 1] = lazy[rt];        // 右孩子最大值 = 赋值\n        lazy[rt * 2] = lazy[rt];\n        lazy[rt * 2 + 1] = lazy[rt];\n        lazy[rt] = -1;                    // 清空当前标记\n    }\n}\n\n/**\n * 区间赋值的内部递归: 把区间 [L,R] 内每个元素设为 val。\n * 参数:\n *   mx, lazy : 见上\n *   L, R     : 待赋区间 (对外, 0-indexed 闭区间, 不变)\n *   val      : 赋成什么值\n *   rt       : 当前节点编号\n *   l, r     : 当前节点覆盖区间\n */\nvoid segTreeAssignImpl(vector<ll>& mx, vector<ll>& lazy, int L, int R, ll val, int rt, int l, int r) {\n    if (L <= l && r <= R) {               // 完全覆盖\n        mx[rt] = val;                     // 整个区间最大值变为 val\n        lazy[rt] = val;                   // 打赋值懒标记\n        return;\n    }\n    segTreeAssignPushDown(mx, lazy, rt);\n    int mid = (l + r) / 2;\n    if (L <= mid) segTreeAssignImpl(mx, lazy, L, R, val, rt * 2, l, mid);\n    if (R > mid)  segTreeAssignImpl(mx, lazy, L, R, val, rt * 2 + 1, mid + 1, r);\n    mx[rt] = max(mx[rt * 2], mx[rt * 2 + 1]);\n}\n\n/**\n * 区间赋值对外接口: 把原数组区间 [L,R] 每个元素设为 val。\n * 参数:\n *   mx, lazy : 节点数组与懒标记数组\n *   n        : 原数组长度\n *   L, R     : 待赋区间 (0-indexed 闭区间)\n *   val      : 赋成什么值\n */\nvoid segTreeAssign(vector<ll>& mx, vector<ll>& lazy, int n, int L, int R, ll val) {\n    segTreeAssignImpl(mx, lazy, L, R, val, 1, 0, n - 1);\n}\n\n/**\n * 区间最大值查询内部递归。\n */\nll segTreeAssignQueryMaxImpl(vector<ll>& mx, vector<ll>& lazy, int L, int R, int rt, int l, int r) {\n    if (L <= l && r <= R) return mx[rt];  // 完全覆盖, 直接返回最大值\n    segTreeAssignPushDown(mx, lazy, rt);\n    int mid = (l + r) / 2;\n    ll res = -1e18;                       // 负无穷作初始值\n    if (L <= mid) res = max(res, segTreeAssignQueryMaxImpl(mx, lazy, L, R, rt * 2, l, mid));\n    if (R > mid)  res = max(res, segTreeAssignQueryMaxImpl(mx, lazy, L, R, rt * 2 + 1, mid + 1, r));\n    return res;\n}\n\n/**\n * 区间最大值对外接口: 返回原数组区间 [L,R] 的最大值。\n * 参数:\n *   mx, lazy : 节点数组与懒标记数组\n *   n        : 原数组长度\n *   L, R     : 查询区间 (0-indexed 闭区间)\n */\nll segTreeAssignQueryMax(vector<ll>& mx, vector<ll>& lazy, int n, int L, int R) {\n    return segTreeAssignQueryMaxImpl(mx, lazy, L, R, 1, 0, n - 1);\n}\n\n\n/* ============================================================================\n * 应用示例: 26省赛J题 动态插入行列点查询(时间戳)\n * 思路: 线段树 / 平衡树--维护行列插入的时间戳。\n * ============================================================================\n * 题目: 初始1×1矩阵值为c。支持操作:\n *       1 x y: 在第x行后插入一行，值全为y\n *       2 x y: 在第x列后插入一列，值全为y\n *       3 x y: 查询M[x][y]的值\n *       q ≤ 5×10^5\n * 核心思路:\n * - 每个位置的值取决于该位置首次插入时的时间\n * - 行和列分别用线段树/平衡树维护插入顺序\n * - 查询 M[x][y]: 看 (x,y) 中行插入时间 vs 列插入时间，较新者决定值\n * 或者更简单: 用 vector<pair<int,ll>> 存每次插入的时间戳和值, 查询时二分。\n * ============================================================================*/\n",
+   "comments": "/* ============================================================================\n * 线段树模板 (Segment Tree) —— 区间加/求和 与 区间赋值/最值\n * ============================================================================\n *\n * 【模板里两个结构是干什么的】\n *   - SegTree       : 区间\"加\"某个数 + 区间\"求和\"。   (区间加, 区间求和)\n *   - SegTreeAssign : 区间\"赋\"某个值 + 区间\"求最大值\"。 (区间赋值, 区间最值)\n *     两者互不通用，按题目选其一即可。\n *\n * 【数组规模】对长度为 n 的原数组，需要 4n 大小的两个数组：\n *   - tree / mx : 存线段树各节点的\"聚合值\"（和 或 最大值），大小 4*n\n *   - lazy      : 懒标记，大小 4*n\n *   这两个数组在 main 里声明：vector<ll> tree(4*n), lazy(4*n);\n *\n * 【下标约定】务必区分两组区间：\n *   - 对外接口 (调用方关心的)：区间 [L, R]，0-indexed 闭区间，即原数组下标\n *       L=0, R=n-1 表示整个数组；0 <= L <= R < n。\n *   - 内部递归 (函数内部)   ：节点 rt 覆盖的区间 [l, r]，0-indexed 闭区间。\n *       rt=1 是根，覆盖整个数组 [0, n-1]；子节点为 2*rt, 2*rt+1。\n *\n * 【懒标记 lazy[rt] 的含义】\n *   - SegTree       ：lazy[rt] = 尚未下传给子节点的\"加法偏移\"。\n *       lazy[rt]=0 表示该节点没有待下传的加法。\n *   - SegTreeAssign ：lazy[rt] = 尚未下传的\"赋值\"，用 -1 表示\"没有待下传的赋值\"。\n *       （因为可能赋的值就是 -1，所以用 -1 做标记有风险；若需赋 -1 请改用一个\n *        单独的 bool 数组标记。）\n *\n * 【前提条件】\n *   - 对外传 [L,R] 必须是 0-indexed 闭区间；\n *   - 区间和可能超过 int，内部全部用 long long；\n *   - 区间赋值版与区间加版的懒标记语义不同，不可混用；\n *   - 只支持区间修改/查询，不支持动态插入删除节点。\n * ============================================================================*/ /* ============================================================================\n * 第一部分：区间加 + 区间求和  (SegTree)\n * ============================================================================\n *\n * 使用方式（main 中）：\n *   int n;  cin >> n;\n *   vector<int> a(n);              // 原数组，下标 0..n-1\n *   for (int i=0;i<n;i++) cin >> a[i];\n *   vector<ll> tree(4*n), lazy(4*n);   // 开 4n 大小\n *   segTreeInit(tree, lazy, n, a);     // 建树\n *   segTreeUpdate(tree, lazy, n, L, R, val);   // a[L..R] 每个元素 += val\n *   ll ans = segTreeQuery(tree, lazy, n, L, R); // 返回 a[L..R] 的和\n * ============================================================================*/ /**\n * 递归建树：把原数组 a 填入线段树。\n * 参数:\n *   tree  : 线段树节点数组(存区间和), 大小 4*n\n *   lazy  : 懒标记数组, 大小 4*n\n *   rt    : 当前节点编号(内部), 根=1, 子节点=2*rt, 2*rt+1\n *   l, r  : 当前节点 rt 覆盖的区间 [l,r], 0-indexed 闭区间\n *   a     : 原数组\n */ // 叶子节点: 只覆盖一个位置 l // 叶子存原数组该位置的值 // 把区间分成 [l,mid] 和 [mid+1,r] // 建左子树 // 建右子树 // 父 = 左右之和 /**\n * 初始化入口: 分配数组大小并建树。\n * 参数:\n *   tree : 线段树节点数组(引用, 会 resize 为 4n)\n *   lazy : 懒标记数组(引用, 会 resize 为 4n)\n *   n    : (引用, 会被设为 a.size())\n *   a    : 原数组\n */ // 初始无懒标记 /**\n * 下传懒标记: 把节点 rt 上累积的加法偏移传给两个孩子。\n * 参数:\n *   tree      : 节点数组(存区间和)\n *   lazy      : 懒标记数组\n *   rt        : 当前节点编号\n *   l, r      : 当前节点覆盖区间 [l,r]\n *   作用: 若 lazy[rt] != 0, 把该偏移分给左右孩子\n */ // 有未下传的加法 // 左孩子区间长度 // 右孩子区间长度 // 左孩子和 += 偏移 × 左区间长度 // 左孩子懒标记累积 // 清空当前标记 /**\n * 区间加的内部递归: 把区间 [L,R] 内每个元素 += val。\n * 参数:\n *   tree, lazy : 见上\n *   L, R       : 待加区间 (对外, 0-indexed 闭区间, 不变)\n *   val        : 每个元素加多少\n *   rt         : 当前节点编号\n *   l, r       : 当前节点覆盖区间 [l,r] (内部)\n */ // 当前区间完全落在 [L,R] 内 // 整段都加: 区间和 += val × 区间长度 // 打懒标记, 子节点暂不更新 // 否则先下传, 保证孩子值正确 // 与左孩子有交集 // 与右孩子有交集 // 重新汇总 /**\n * 区间加对外接口: 把原数组区间 [L,R] 每个元素 += val。\n * 参数:\n *   tree, lazy : 节点数组与懒标记数组\n *   n          : 原数组长度\n *   L, R       : 待加区间 (0-indexed 闭区间, 0 <= L <= R < n)\n *   val        : 每个元素加多少\n */ /**\n * 区间求和内部递归: 返回区间 [L,R] 的和。\n * 参数同 segTreeUpdateImpl, 无 val。\n */ // 当前区间完全在查询区间内 // 直接返回该节点存的区间和 /**\n * 区间求和对外接口: 返回原数组区间 [L,R] 的和。\n * 参数:\n *   tree, lazy : 节点数组与懒标记数组\n *   n          : 原数组长度\n *   L, R       : 查询区间 (0-indexed 闭区间)\n */ /* ============================================================================\n * 第二部分：区间赋值 + 区间最大值  (SegTreeAssign)\n * ============================================================================\n *\n * 使用方式（main 中）：\n *   int n;  cin >> n;\n *   vector<int> a(n);\n *   for (int i=0;i<n;i++) cin >> a[i];\n *   vector<ll> mx(4*n), lazy(4*n);\n *   segTreeAssignInit(mx, lazy, n, a);          // 建树\n *   segTreeAssign(mx, lazy, n, L, R, val);      // 把 a[L..R] 全部赋值为 val\n *   ll ans = segTreeAssignQueryMax(mx, lazy, n, L, R);  // 返回 a[L..R] 的最大值\n * ============================================================================*/ /**\n * 递归建树: 填最大值。\n * 参数:\n *   mx   : 节点数组(存区间最大值)\n *   lazy : 懒标记数组(存待下传的赋值, -1 表示无)\n *   rt   : 当前节点编号\n *   l, r : 当前节点覆盖区间\n *   a    : 原数组\n */ /**\n * 初始化入口。\n * 参数:\n *   mx   : 节点数组(引用, resize 4n)\n *   lazy : 懒标记数组(引用, resize 4n 并初始为 -1)\n *   n    : (引用, 设为 a.size())\n *   a    : 原数组\n */ // -1 表示\"没有待下传的赋值\" /**\n * 下传赋值标记: 把节点 rt 的待下传赋值传给两个孩子。\n * 参数:\n *   mx   : 节点数组\n *   lazy : 懒标记数组\n *   rt   : 当前节点编号\n */ // 有待下传的赋值 // 左孩子最大值 = 赋值 // 右孩子最大值 = 赋值 // 清空当前标记 /**\n * 区间赋值的内部递归: 把区间 [L,R] 内每个元素设为 val。\n * 参数:\n *   mx, lazy : 见上\n *   L, R     : 待赋区间 (对外, 0-indexed 闭区间, 不变)\n *   val      : 赋成什么值\n *   rt       : 当前节点编号\n *   l, r     : 当前节点覆盖区间\n */ // 完全覆盖 // 整个区间最大值变为 val // 打赋值懒标记 /**\n * 区间赋值对外接口: 把原数组区间 [L,R] 每个元素设为 val。\n * 参数:\n *   mx, lazy : 节点数组与懒标记数组\n *   n        : 原数组长度\n *   L, R     : 待赋区间 (0-indexed 闭区间)\n *   val      : 赋成什么值\n */ /**\n * 区间最大值查询内部递归。\n */ // 完全覆盖, 直接返回最大值 // 负无穷作初始值 /**\n * 区间最大值对外接口: 返回原数组区间 [L,R] 的最大值。\n * 参数:\n *   mx, lazy : 节点数组与懒标记数组\n *   n        : 原数组长度\n *   L, R     : 查询区间 (0-indexed 闭区间)\n */ /* ============================================================================\n * 应用示例: 26省赛J题 动态插入行列点查询(时间戳)\n * 思路: 线段树 / 平衡树--维护行列插入的时间戳。\n * ============================================================================\n * 题目: 初始1×1矩阵值为c。支持操作:\n *       1 x y: 在第x行后插入一行，值全为y\n *       2 x y: 在第x列后插入一列，值全为y\n *       3 x y: 查询M[x][y]的值\n *       q ≤ 5×10^5\n * 核心思路:\n * - 每个位置的值取决于该位置首次插入时的时间\n * - 行和列分别用线段树/平衡树维护插入顺序\n * - 查询 M[x][y]: 看 (x,y) 中行插入时间 vs 列插入时间，较新者决定值\n * 或者更简单: 用 vector<pair<int,ll>> 存每次插入的时间戳和值, 查询时二分。\n * ============================================================================*/",
    "part": "algo",
    "usageCount": 1,
    "usageContests": [
@@ -1173,8 +1164,10 @@
    "code": "﻿#include <bits/stdc++.h>\nusing namespace std;\n\n/**\n * 拓扑排序 (Kahn算法 / BFS)\n * 返回拓扑序，若存在环则返回空vector\n * 前提条件：\n *   - 只适用于有向图（DAG 才有拓扑序）；\n *   - 存在环时 Kahn 返回空 vector，DFS 用三色标记判环。\n*/\nvector<int> toposort(int n, const vector<vector<int>>& adj) {\n    vector<int> indeg(n + 1, 0);\n    for (int u = 1; u <= n; u++)\n        for (int v : adj[u])\n            indeg[v]++;\n\n    queue<int> q;\n    for (int i = 1; i <= n; i++)\n        if (indeg[i] == 0) q.push(i);\n\n    vector<int> order;\n    while (!q.empty()) {\n        int u = q.front(); q.pop();\n        order.push_back(u);\n        for (int v : adj[u]) {\n            if (--indeg[v] == 0)\n                q.push(v);\n        }\n    }\n    // 如果 order.size() < n，说明有环\n    if ((int)order.size() < n) return {};\n    return order;\n}\n\n/**\n * 拓扑排序 — DFS实现\n */\nvoid dfs(int u, const vector<vector<int>>& adj, vector<int>& vis, vector<int>& order, bool& hasCycle) {\n    vis[u] = 1; // 正在访问\n    for (int v : adj[u]) {\n        if (vis[v] == 1) hasCycle = true;\n        else if (vis[v] == 0) dfs(v, adj, vis, order, hasCycle);\n    }\n    vis[u] = 2; // 已访问\n    order.push_back(u);\n}\n\nvector<int> toposortDFS(int n, const vector<vector<int>>& adj) {\n    vector<int> vis(n + 1, 0), order;\n    bool hasCycle = false;\n    for (int i = 1; i <= n && !hasCycle; i++)\n        if (vis[i] == 0) dfs(i, adj, vis, order, hasCycle);\n    if (hasCycle) return {};\n    reverse(order.begin(), order.end());\n    return order;\n}\n",
    "comments": "/**\n * 拓扑排序 (Kahn算法 / BFS)\n * 返回拓扑序，若存在环则返回空vector\n * 前提条件：\n *   - 只适用于有向图（DAG 才有拓扑序）；\n *   - 存在环时 Kahn 返回空 vector，DFS 用三色标记判环。\n*/ // 如果 order.size() < n，说明有环 /**\n * 拓扑排序 — DFS实现\n */ // 正在访问 // 已访问",
    "part": "algo",
-   "usageCount": 0,
-   "usageContests": [],
+   "usageCount": 2,
+   "usageContests": [
+    "杭电多校8知识点汇总"
+   ],
    "compileOk": null
   },
   {
@@ -1261,8 +1254,10 @@
    "code": "﻿#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nconst ll INF = 1e18;\n\n/**\n * Dijkstra 最短路 (堆优化)\n * 适用于非负权边\n * 时间复杂度: O((V+E) log V)\n * 前提条件：\n *   - Dijkstra 要求边权非负；\n *   - SPFA 判负环用 cnt[v] > n（此时返回空 vector 表示负环）；\n *   - Floyd O(n³)，适合小图；自环设 0、无边设 INF。\n*/\nvector<ll> dijkstra(int n, const vector<vector<pair<int, int>>>& adj, int s) {\n    vector<ll> dist(n + 1, INF);\n    priority_queue<pair<ll, int>, vector<pair<ll, int>>, greater<>> pq;\n    dist[s] = 0;\n    pq.push({0, s});\n    while (!pq.empty()) {\n        auto [d, u] = pq.top(); pq.pop();\n        if (d != dist[u]) continue;\n        for (auto [v, w] : adj[u]) {\n            if (dist[v] > dist[u] + w) {\n                dist[v] = dist[u] + w;\n                pq.push({dist[v], v});\n            }\n        }\n    }\n    return dist;\n}\n\n/**\n * SPFA (Shortest Path Faster Algorithm)\n * 可处理负权边，判断负环\n * 平均快，最坏 O(VE)\n */\nvector<ll> spfa(int n, const vector<vector<pair<int, int>>>& adj, int s) {\n    vector<ll> dist(n + 1, INF);\n    vector<bool> inq(n + 1, false);\n    vector<int> cnt(n + 1, 0); // 入队次数用于判负环\n    queue<int> q;\n    dist[s] = 0;\n    q.push(s);\n    inq[s] = true;\n    while (!q.empty()) {\n        int u = q.front(); q.pop();\n        inq[u] = false;\n        for (auto [v, w] : adj[u]) {\n            if (dist[v] > dist[u] + w) {\n                dist[v] = dist[u] + w;\n                if (!inq[v]) {\n                    q.push(v);\n                    inq[v] = true;\n                    if (++cnt[v] > n) {\n                        // 存在负环\n                        return {}; // 返回空vector表示负环\n                    }\n                }\n            }\n        }\n    }\n    return dist;\n}\n\n/**\n * Floyd-Warshall 全源最短路\n * 时间复杂度: O(n^3)\n */\nvector<vector<ll>> floyd(const vector<vector<ll>>& d) {\n    // d[i][i] = 0, d[i][j] = INF 表示无边\n    auto dist = d;\n    int n = dist.size() - 1;\n    for (int k = 1; k <= n; k++)\n        for (int i = 1; i <= n; i++)\n            for (int j = 1; j <= n; j++)\n                if (dist[i][k] != INF && dist[k][j] != INF)\n                    dist[i][j] = min(dist[i][j], dist[i][k] + dist[k][j]);\n    return dist;\n}\n\n// ============================================================================\n// 应用示例1: 26省赛L题 3D传送自由落体 — BFS最短路 (无权图最短路应用)\n// ============================================================================\n/*\n题目：3D空间中从(Sx,Sy,Sz)到(Tx,Ty,Tz)的最短传送次数。\n      有n≤1000个障碍(单位立方体)，m≤1000种传送方式。\n      从(x,y,z)用第i种方式传送到(x+ai,y+bi,d)，\n      其中d = max value s.t. d ≤ z+ci 且 (x+ai,y+bi,d-1) 是障碍。\n      下方有障碍才能\"停住\"(自由落体)。\n\n算法：BFS / Dijkstra 最短路\n      n,m ≤ 1000 → 状态数 = 每个障碍上面的\"可行位置\"\n      每个障碍上方最多一个合法站立位置\n      → 最多 n+1 个状态，建图后 BFS\n\n核心思路：\n- 每个障碍上方 z+1 的位置是唯一可站立点(站在障碍上面)\n- 节点 = 障碍站在其上的位置 (x,y,z+1)\n- 边 = 传送: (x,y,z) → (x+ai, y+bi, fall(x+ai, y+bi, z+ci))\n- fall 计算: 在竖线(x+ai, y+bi)上，从z+ci开始往下掉，找到最近的障碍上方\n- 用 BFS 求 (Sx,Sy,Sz) 到 (Tx,Ty,Tz) 的传送次数\n\n实现细节：\n- 按(x,y)分组所有障碍，每组内按z排序\n- 对每个位置，计算每种传送方式的落点 → 连边\n- BFS 从起点到终点\n\n核心代码：\ntypedef long long ll;\n\nstruct Point3D {\n    ll x, y, z;\n    bool operator<(const Point3D& o) const {\n        if (x != o.x) return x < o.x;\n        if (y != o.y) return y < o.y;\n        return z < o.z;\n    }\n};\n\nint bfs3D(int n, int m, Point3D start, Point3D target,\n          const vector<Point3D>& obstacles,\n          const vector<tuple<ll,ll,ll>>& teleports) {\n    // 用map按(x,y)分组 + lower_bound找落点\n    map<pair<ll,ll>, vector<ll>> col; // (x,y) -> [z1,z2,...]\n    for (auto& ob : obstacles) {\n        col[{ob.x, ob.y}].push_back(ob.z);\n    }\n    // 每组内排序\n    for (auto& [_, vec] : col) sort(vec.begin(), vec.end());\n\n    // BFS\n    map<Point3D, int> dist;\n    queue<Point3D> q;\n    dist[start] = 0;\n    q.push(start);\n\n    while (!q.empty()) {\n        auto cur = q.front(); q.pop();\n        int d = dist[cur];\n        if (cur.x == target.x && cur.y == target.y && cur.z == target.z)\n            return d;\n\n        for (auto [ai, bi, ci] : teleports) {\n            ll nx = cur.x + ai;\n            ll ny = cur.y + bi;\n            auto it = col.find({nx, ny});\n            if (it == col.end()) continue;\n\n            // 找 ≤ z+ci 的最大障碍z\n            ll nz = cur.z + ci;\n            // upper_bound找第一个>nz的 → 前一个就是≤nz的最大\n            auto vit = upper_bound(it->second.begin(), it->second.end(), nz);\n            if (vit == it->second.begin()) continue;\n            vit--;\n            ll fallTo = *vit + 1; // 站在障碍上方\n\n            Point3D next = {nx, ny, fallTo};\n            if (!dist.count(next)) {\n                dist[next] = d + 1;\n                q.push(next);\n            }\n        }\n    }\n    return -1;\n}\n*/\n\n// ============================================================================\n// 应用示例2: 26summer-B题 当弃即弃 — 圆弧几何最短路 (几何+最短路思想)\n// ============================================================================\n/*\n题目：n条同心圆弧(不同半径)，人可沿圆弧移动(圆周方向)或径向移动。\n      从(rs,θs)到(rt,θt)的最短路程，不能穿过圆心(r=0)。\n      n ≤ 1e5, r_i ≤ 1e5, 角度由整数d通过θ = d*2π/1e5换算\n\n算法：图论最短路 / 几何分析\n\n核心思路：\n- 位置用(r,θ)表示，可沿圆弧(同r不同θ)或径向(同θ不同r)移动\n- 不能穿过圆心 → 径向移动必须r1>0且r2>0\n- 最短路 = 在合适的半径上走圆弧 + 径向进出\n- 关键：路径是\"径向→圆弧→径向\"的组合\n- 枚举中间圆弧半径r_i，计算总路程 = |rs-r_i| + r_i*Δθ + |r_i-rt|\n  其中Δθ是角距离(注意跨过2π的情况)\n- 或者直接Dijkstra：节点=建筑圆弧端点，边=圆弧段+径向段\n\n核心代码：\ntypedef long long ll;\nconst double PI = acos(-1.0);\nconst double INF = 1e18;\n\n// 角度换算：d → 弧度\ndouble toRad(int d) {\n    return 2.0 * PI * d / 100000.0;\n}\n\n// 角距离（最小圆弧长度对应的角度差）\ndouble angleDist(double a, double b) {\n    double d = fabs(a - b);\n    return min(d, 2.0 * PI - d);\n}\n\n// 计算最短路程\ndouble shortestPath(int n, int rs, int ds, int rt, int dt,\n                   const vector<tuple<int,int,int>>& arcs) {\n    double theta_s = toRad(ds);\n    double theta_t = toRad(dt);\n\n    // 将建筑按半径排序\n    vector<pair<int,pair<double,double>>> buildings; // {r, {θ1, θ2}}\n    for (auto [ri, di1, di2] : arcs) {\n        double t1 = toRad(di1), t2 = toRad(di2);\n        buildings.push_back({ri, {t1, t2}});\n    }\n    sort(buildings.begin(), buildings.end());\n\n    // 构建图：每个建筑对应两个节点(两端点)\n    // 但n≤1e5，建完全图不可行。需要更巧妙的解法\n\n    // 贪心/枚举最短路：\n    // 最短路形式：径向→沿某圆弧→径向\n    // 枚举作为\"中间圆弧\"的建筑\n    double ans = INF;\n    double directRadial = fabs(rs - rt); // 纯径向（不可行，因为角度不同）\n\n    for (auto [ri, t1, t2] : buildings) {\n        // 检查θ_s是否在圆弧上（近似）\n        double arcLen = angleDist(theta_s, theta_t);\n        // 从起点径向到ri，沿圆弧走，再径向到终点\n        double path = fabs(rs - ri) + ri * arcLen + fabs(ri - rt);\n        ans = min(ans, path);\n    }\n\n    return ans;\n}\n\n更严格的做法——Dijkstra建图：\n- 每个建筑的圆弧端点作为节点（最多2n个）\n- 同半径上两端点之间有边（圆弧边，权重=半径*角距离）\n- 径向边：同角度不同半径之间\n- 需要处理角度匹配问题\n\n实际上可以简化为：\n1. 将所有\"可达的(半径,角度)组合\"作为节点\n2. 或直接枚举作为中转的圆弧 → O(n) 可过\n*/\n",
    "comments": "/**\n * Dijkstra 最短路 (堆优化)\n * 适用于非负权边\n * 时间复杂度: O((V+E) log V)\n * 前提条件：\n *   - Dijkstra 要求边权非负；\n *   - SPFA 判负环用 cnt[v] > n（此时返回空 vector 表示负环）；\n *   - Floyd O(n³)，适合小图；自环设 0、无边设 INF。\n*/ /**\n * SPFA (Shortest Path Faster Algorithm)\n * 可处理负权边，判断负环\n * 平均快，最坏 O(VE)\n */ // 入队次数用于判负环 // 存在负环 // 返回空vector表示负环 /**\n * Floyd-Warshall 全源最短路\n * 时间复杂度: O(n^3)\n */ // d[i][i] = 0, d[i][j] = INF 表示无边 // ============================================================================ // 应用示例1: 26省赛L题 3D传送自由落体 — BFS最短路 (无权图最短路应用) // ============================================================================ /*\n题目：3D空间中从(Sx,Sy,Sz)到(Tx,Ty,Tz)的最短传送次数。\n      有n≤1000个障碍(单位立方体)，m≤1000种传送方式。\n      从(x,y,z)用第i种方式传送到(x+ai,y+bi,d)，\n      其中d = max value s.t. d ≤ z+ci 且 (x+ai,y+bi,d-1) 是障碍。\n      下方有障碍才能\"停住\"(自由落体)。\n\n算法：BFS / Dijkstra 最短路\n      n,m ≤ 1000 → 状态数 = 每个障碍上面的\"可行位置\"\n      每个障碍上方最多一个合法站立位置\n      → 最多 n+1 个状态，建图后 BFS\n\n核心思路：\n- 每个障碍上方 z+1 的位置是唯一可站立点(站在障碍上面)\n- 节点 = 障碍站在其上的位置 (x,y,z+1)\n- 边 = 传送: (x,y,z) → (x+ai, y+bi, fall(x+ai, y+bi, z+ci))\n- fall 计算: 在竖线(x+ai, y+bi)上，从z+ci开始往下掉，找到最近的障碍上方\n- 用 BFS 求 (Sx,Sy,Sz) 到 (Tx,Ty,Tz) 的传送次数\n\n实现细节：\n- 按(x,y)分组所有障碍，每组内按z排序\n- 对每个位置，计算每种传送方式的落点 → 连边\n- BFS 从起点到终点\n\n核心代码：\ntypedef long long ll;\n\nstruct Point3D {\n    ll x, y, z;\n    bool operator<(const Point3D& o) const {\n        if (x != o.x) return x < o.x;\n        if (y != o.y) return y < o.y;\n        return z < o.z;\n    }\n};\n\nint bfs3D(int n, int m, Point3D start, Point3D target,\n          const vector<Point3D>& obstacles,\n          const vector<tuple<ll,ll,ll>>& teleports) {\n    // 用map按(x,y)分组 + lower_bound找落点\n    map<pair<ll,ll>, vector<ll>> col; // (x,y) -> [z1,z2,...]\n    for (auto& ob : obstacles) {\n        col[{ob.x, ob.y}].push_back(ob.z);\n    }\n    // 每组内排序\n    for (auto& [_, vec] : col) sort(vec.begin(), vec.end());\n\n    // BFS\n    map<Point3D, int> dist;\n    queue<Point3D> q;\n    dist[start] = 0;\n    q.push(start);\n\n    while (!q.empty()) {\n        auto cur = q.front(); q.pop();\n        int d = dist[cur];\n        if (cur.x == target.x && cur.y == target.y && cur.z == target.z)\n            return d;\n\n        for (auto [ai, bi, ci] : teleports) {\n            ll nx = cur.x + ai;\n            ll ny = cur.y + bi;\n            auto it = col.find({nx, ny});\n            if (it == col.end()) continue;\n\n            // 找 ≤ z+ci 的最大障碍z\n            ll nz = cur.z + ci;\n            // upper_bound找第一个>nz的 → 前一个就是≤nz的最大\n            auto vit = upper_bound(it->second.begin(), it->second.end(), nz);\n            if (vit == it->second.begin()) continue;\n            vit--;\n            ll fallTo = *vit + 1; // 站在障碍上方\n\n            Point3D next = {nx, ny, fallTo};\n            if (!dist.count(next)) {\n                dist[next] = d + 1;\n                q.push(next);\n            }\n        }\n    }\n    return -1;\n}\n*/ // ============================================================================ // 应用示例2: 26summer-B题 当弃即弃 — 圆弧几何最短路 (几何+最短路思想) // ============================================================================ /*\n题目：n条同心圆弧(不同半径)，人可沿圆弧移动(圆周方向)或径向移动。\n      从(rs,θs)到(rt,θt)的最短路程，不能穿过圆心(r=0)。\n      n ≤ 1e5, r_i ≤ 1e5, 角度由整数d通过θ = d*2π/1e5换算\n\n算法：图论最短路 / 几何分析\n\n核心思路：\n- 位置用(r,θ)表示，可沿圆弧(同r不同θ)或径向(同θ不同r)移动\n- 不能穿过圆心 → 径向移动必须r1>0且r2>0\n- 最短路 = 在合适的半径上走圆弧 + 径向进出\n- 关键：路径是\"径向→圆弧→径向\"的组合\n- 枚举中间圆弧半径r_i，计算总路程 = |rs-r_i| + r_i*Δθ + |r_i-rt|\n  其中Δθ是角距离(注意跨过2π的情况)\n- 或者直接Dijkstra：节点=建筑圆弧端点，边=圆弧段+径向段\n\n核心代码：\ntypedef long long ll;\nconst double PI = acos(-1.0);\nconst double INF = 1e18;\n\n// 角度换算：d → 弧度\ndouble toRad(int d) {\n    return 2.0 * PI * d / 100000.0;\n}\n\n// 角距离（最小圆弧长度对应的角度差）\ndouble angleDist(double a, double b) {\n    double d = fabs(a - b);\n    return min(d, 2.0 * PI - d);\n}\n\n// 计算最短路程\ndouble shortestPath(int n, int rs, int ds, int rt, int dt,\n                   const vector<tuple<int,int,int>>& arcs) {\n    double theta_s = toRad(ds);\n    double theta_t = toRad(dt);\n\n    // 将建筑按半径排序\n    vector<pair<int,pair<double,double>>> buildings; // {r, {θ1, θ2}}\n    for (auto [ri, di1, di2] : arcs) {\n        double t1 = toRad(di1), t2 = toRad(di2);\n        buildings.push_back({ri, {t1, t2}});\n    }\n    sort(buildings.begin(), buildings.end());\n\n    // 构建图：每个建筑对应两个节点(两端点)\n    // 但n≤1e5，建完全图不可行。需要更巧妙的解法\n\n    // 贪心/枚举最短路：\n    // 最短路形式：径向→沿某圆弧→径向\n    // 枚举作为\"中间圆弧\"的建筑\n    double ans = INF;\n    double directRadial = fabs(rs - rt); // 纯径向（不可行，因为角度不同）\n\n    for (auto [ri, t1, t2] : buildings) {\n        // 检查θ_s是否在圆弧上（近似）\n        double arcLen = angleDist(theta_s, theta_t);\n        // 从起点径向到ri，沿圆弧走，再径向到终点\n        double path = fabs(rs - ri) + ri * arcLen + fabs(ri - rt);\n        ans = min(ans, path);\n    }\n\n    return ans;\n}\n\n更严格的做法——Dijkstra建图：\n- 每个建筑的圆弧端点作为节点（最多2n个）\n- 同半径上两端点之间有边（圆弧边，权重=半径*角距离）\n- 径向边：同角度不同半径之间\n- 需要处理角度匹配问题\n\n实际上可以简化为：\n1. 将所有\"可达的(半径,角度)组合\"作为节点\n2. 或直接枚举作为中转的圆弧 → O(n) 可过\n*/",
    "part": "algo",
-   "usageCount": 0,
-   "usageContests": [],
+   "usageCount": 1,
+   "usageContests": [
+    "杭电多校8知识点汇总"
+   ],
    "compileOk": null
   },
   {
@@ -3148,9 +3143,10 @@
    "code": "﻿#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\n\n/**\n * 博弈 SG 函数模板（Nim + SG + mex 必胜态判定）\n * ------------------------------------------------\n * 要点:\n *   Nim 游戏: 各堆石子异或和 != 0 则先手必胜。\n *   SG 函数:  sg[x] = mex{ sg[y] | x 一步可转移到 y }, 终局 sg[终态] = 0。\n *   多个独立子游戏并行: 总 SG = 各子游戏 SG 的异或, != 0 即先手必胜。\n * 复杂度: O(状态数 * 转移数)（每个状态做一次 mex）。\n * 用途（同算法多用途）:\n *   1) 取石子类（减法游戏）、图上博弈、DAG 上轮流移动棋子;\n *   2) SG 值本身可作计数/判定条件（H2-减数游戏2 一类题目, 常把\"异或是否为 0\"\n *      当作计数条件来数必胜走法/方案数, 而不只是判胜负）;\n *   3) DAG 倒推: 若状态数很多且是 DAG, 按拓扑序从终态倒推 sg, 避免递归爆栈。\n * 前提条件：\n *   - 状态有限，且转移构成 DAG（含环时需特殊处理，否则 SG 递归可能不终止）；\n *   - sg[x]=mex{后继 sg}，终态 sg=0；\n *   - 多独立子游戏整体 sg = 各子游戏 sg 异或，异或非零先手必胜；\n *   - Nim 异或非零必胜；反 Nim / 阶梯 Nim / Moore Nim_k 各有特殊条件（见函数注释）。\n*/\n\n// =====================================================================\n// 减法游戏（取石子）: 每次可从一堆中取 moves 集合中任意一个数量, 取空者负。\n//   sg(x) = mex{ sg(x - m) | m ∈ moves, m <= x },  sg(0) = 0\n// =====================================================================\nclass SubtractionGame {\npublic:\n    int maxState;\n    vector<int> moves;                 // 可减的集合, 如 {1,2,3} 或 {1,3,5,7}\n    vector<int> memo;                  // -1 表示未计算\n    explicit SubtractionGame(int maxState_, const vector<int>& moves_)\n        : maxState(maxState_), moves(moves_), memo(maxState_ + 1, -1) {}\n\n    int sg(int x) {\n        if (x == 0) return memo[0] = 0;\n        if (memo[x] != -1) return memo[x];\n        vector<int> seen;\n        for (int m : moves)\n            if (m <= x)\n                seen.push_back(sg(x - m));\n        sort(seen.begin(), seen.end());\n        int g = 0;\n        // mex: 最小的未出现过的非负整数\n        for (int v : seen) {\n            if (v == g) g++;\n            else if (v > g) break;\n        }\n        return memo[x] = g;\n    }\n};\n\n// 简单全局写法（每局开始前把 memo 重新初始化为 -1）:\n//   vector<int> memo(MAXN, -1);\n//   int sg(int x) {\n//       if (memo[x] != -1) return memo[x];\n//       set<int> st;\n//       for (int m : moves) if (m <= x) st.insert(sg(x - m));\n//       int g = 0;\n//       while (st.count(g)) g++;\n//       return memo[x] = g;\n//   }\n\n// 通用 mex: 输入可达状态的 SG 值集合, 返回最小未出现值\nint mex(const vector<int>& reachable) {\n    vector<int> a = reachable;\n    sort(a.begin(), a.end());\n    int g = 0;\n    for (int v : a) {\n        if (v == g) g++;\n        else if (v > g) break;\n    }\n    return g;\n}\n\n// =====================================================================\n// Nim 游戏: 多堆石子, 每步任选一堆取任意正整数个, 取最后一子者胜。\n// 先手必胜 <=> 各堆石子数异或和 != 0\n// =====================================================================\nbool nimWin(const vector<int>& piles) {\n    int x = 0;\n    for (int p : piles) x ^= p;\n    return x != 0;\n}\n\n// 多个独立子游戏（每个子游戏已有其 SG 值）: 总游戏先手必胜 <=> 异或和 != 0\nbool multiGameWin(const vector<int>& sgs) {\n    int x = 0;\n    for (int g : sgs) x ^= g;\n    return x != 0;\n}\n\n// =====================================================================\n// Nim 变形\n// =====================================================================\n\n// 反 Nim (取最后一子者负):\n//   若所有堆 <=1: 先手必胜 <=> 异或和 == 0 (即 size=1 的堆数为偶);\n//   否则        : 先手必胜 <=> 异或和 != 0 (与正常 Nim 相同)\nbool nimMisereWin(const vector<int>& piles) {\n    int xr = 0; bool allLE1 = true;\n    for (int p : piles) { xr ^= p; if (p > 1) allLE1 = false; }\n    return allLE1 ? (xr == 0) : (xr != 0);\n}\n\n// 阶梯 Nim (Stair Nim): 第 i 级上的物品只能移到 i-1 级, 第 0 级为地面(移出消失)。\n//   等价于只在\"奇数级\"上做正常 Nim (偶数级的移动可被对手对称抵消)。\n//   piles[i] = 第 i 级物品数, 级号从 1 开始 (piles[0] 不用); 返回先手是否必胜\nbool stairNimWin(const vector<int>& piles) {\n    int xr = 0;\n    for (int i = 1; i < (int)piles.size(); i += 2) xr ^= piles[i];\n    return xr != 0;\n}\n\n// Moore's Nim_k (每步最多从 k 堆中取, 每堆取任意正整数个):\n//   先手必败 <=> 每个二进制位上, 各堆该位的 1 的总数都是 (k+1) 的倍数\n//   (即把各堆数按二进制逐位求和, 全部位和对 (k+1) 取模均为 0 则败)\nbool mooreNimWin(const vector<int>& piles, int k) {\n    int m = k + 1;\n    int cnt[32] = {0};\n    for (int p : piles)\n        for (int b = 0; b < 31; b++)\n            if ((p >> b) & 1) cnt[b]++;\n    for (int b = 0; b < 31; b++)\n        if (cnt[b] % m != 0) return true; // 存在非零位 -> 必胜\n    return false;                          // 全零 -> 必败\n}\n\n// =====================================================================\n// 应用注释:\n//   - DAG 博弈: 状态构成 DAG 时, 按拓扑序倒推 sg（后序 DFS 亦可）, 避免深递归;\n//   - H2-减数游戏2: 这类题不仅问胜负, 还可能问\"必胜方案数 / 步数 / 第几个可达态\",\n//     此时把\"异或不为 0\"当作计数条件来枚举与筛选必胜走法;\n//   - 多个子游戏并行（多堆取石子、多枚棋子独立移动）直接异或各子游戏的 sg。\n// =====================================================================\n",
    "comments": "/**\n * 博弈 SG 函数模板（Nim + SG + mex 必胜态判定）\n * ------------------------------------------------\n * 要点:\n *   Nim 游戏: 各堆石子异或和 != 0 则先手必胜。\n *   SG 函数:  sg[x] = mex{ sg[y] | x 一步可转移到 y }, 终局 sg[终态] = 0。\n *   多个独立子游戏并行: 总 SG = 各子游戏 SG 的异或, != 0 即先手必胜。\n * 复杂度: O(状态数 * 转移数)（每个状态做一次 mex）。\n * 用途（同算法多用途）:\n *   1) 取石子类（减法游戏）、图上博弈、DAG 上轮流移动棋子;\n *   2) SG 值本身可作计数/判定条件（H2-减数游戏2 一类题目, 常把\"异或是否为 0\"\n *      当作计数条件来数必胜走法/方案数, 而不只是判胜负）;\n *   3) DAG 倒推: 若状态数很多且是 DAG, 按拓扑序从终态倒推 sg, 避免递归爆栈。\n * 前提条件：\n *   - 状态有限，且转移构成 DAG（含环时需特殊处理，否则 SG 递归可能不终止）；\n *   - sg[x]=mex{后继 sg}，终态 sg=0；\n *   - 多独立子游戏整体 sg = 各子游戏 sg 异或，异或非零先手必胜；\n *   - Nim 异或非零必胜；反 Nim / 阶梯 Nim / Moore Nim_k 各有特殊条件（见函数注释）。\n*/ // ===================================================================== // 减法游戏（取石子）: 每次可从一堆中取 moves 集合中任意一个数量, 取空者负。 //   sg(x) = mex{ sg(x - m) | m ∈ moves, m <= x },  sg(0) = 0 // ===================================================================== // 可减的集合, 如 {1,2,3} 或 {1,3,5,7} // -1 表示未计算 // mex: 最小的未出现过的非负整数 // 简单全局写法（每局开始前把 memo 重新初始化为 -1）: //   vector<int> memo(MAXN, -1); //   int sg(int x) { //       if (memo[x] != -1) return memo[x]; //       set<int> st; //       for (int m : moves) if (m <= x) st.insert(sg(x - m)); //       int g = 0; //       while (st.count(g)) g++; //       return memo[x] = g; //   } // 通用 mex: 输入可达状态的 SG 值集合, 返回最小未出现值 // ===================================================================== // Nim 游戏: 多堆石子, 每步任选一堆取任意正整数个, 取最后一子者胜。 // 先手必胜 <=> 各堆石子数异或和 != 0 // ===================================================================== // 多个独立子游戏（每个子游戏已有其 SG 值）: 总游戏先手必胜 <=> 异或和 != 0 // ===================================================================== // Nim 变形 // ===================================================================== // 反 Nim (取最后一子者负): //   若所有堆 <=1: 先手必胜 <=> 异或和 == 0 (即 size=1 的堆数为偶); //   否则        : 先手必胜 <=> 异或和 != 0 (与正常 Nim 相同) // 阶梯 Nim (Stair Nim): 第 i 级上的物品只能移到 i-1 级, 第 0 级为地面(移出消失)。 //   等价于只在\"奇数级\"上做正常 Nim (偶数级的移动可被对手对称抵消)。 //   piles[i] = 第 i 级物品数, 级号从 1 开始 (piles[0] 不用); 返回先手是否必胜 // Moore's Nim_k (每步最多从 k 堆中取, 每堆取任意正整数个): //   先手必败 <=> 每个二进制位上, 各堆该位的 1 的总数都是 (k+1) 的倍数 //   (即把各堆数按二进制逐位求和, 全部位和对 (k+1) 取模均为 0 则败) // 存在非零位 -> 必胜 // 全零 -> 必败 // ===================================================================== // 应用注释: //   - DAG 博弈: 状态构成 DAG 时, 按拓扑序倒推 sg（后序 DFS 亦可）, 避免深递归; //   - H2-减数游戏2: 这类题不仅问胜负, 还可能问\"必胜方案数 / 步数 / 第几个可达态\", //     此时把\"异或不为 0\"当作计数条件来枚举与筛选必胜走法; //   - 多个子游戏并行（多堆取石子、多枚棋子独立移动）直接异或各子游戏的 sg。 // =====================================================================",
    "part": "algo",
-   "usageCount": 2,
+   "usageCount": 3,
    "usageContests": [
     "杭电多校7知识点汇总",
+    "杭电多校8知识点汇总",
     "牛客多校8知识点汇总"
    ],
    "compileOk": null
@@ -5391,6 +5387,175 @@
    "matchedTemplates": []
   },
   {
+   "id": "1001",
+   "contest": "杭电多校8知识点汇总",
+   "title": "BFS",
+   "difficulty": 0,
+   "algorithms": [
+    "BFS",
+    "BFS)"
+   ],
+   "templateIds": [],
+   "source": "杭电多校8知识点汇总.md",
+   "matchedTemplates": [
+    "26summer-C题_大鱼吃小鱼_网格贪心BFS",
+    "拓扑排序模板，Kahn+BFS+DFS判环，复杂度O(N+E)"
+   ]
+  },
+  {
+   "id": "1002",
+   "contest": "杭电多校8知识点汇总",
+   "title": "H 吸收历史修改的常数项，V 吸收增量",
+   "difficulty": 0,
+   "algorithms": [
+    "i+tV",
+    "BIT",
+    "FenwickRange)"
+   ],
+   "templateIds": [],
+   "source": "杭电多校8知识点汇总.md",
+   "matchedTemplates": []
+  },
+  {
+   "id": "1003",
+   "contest": "杭电多校8知识点汇总",
+   "title": "n,k",
+   "difficulty": 0,
+   "algorithms": [
+    "f(n",
+    "f(n-1",
+    "k)+f(n-k",
+    "C(n-(a-1)(k-1)"
+   ],
+   "templateIds": [],
+   "source": "杭电多校8知识点汇总.md",
+   "matchedTemplates": []
+  },
+  {
+   "id": "1004",
+   "contest": "杭电多校8知识点汇总",
+   "title": "",
+   "difficulty": 0,
+   "algorithms": [
+    "FHQ-Treap"
+   ],
+   "templateIds": [],
+   "source": "杭电多校8知识点汇总.md",
+   "matchedTemplates": []
+  },
+  {
+   "id": "1005",
+   "contest": "杭电多校8知识点汇总",
+   "title": "根号分治/贪心",
+   "difficulty": 0,
+   "algorithms": [
+    "O(1)"
+   ],
+   "templateIds": [],
+   "source": "杭电多校8知识点汇总.md",
+   "matchedTemplates": []
+  },
+  {
+   "id": "1006",
+   "contest": "杭电多校8知识点汇总",
+   "title": "Dijkstra",
+   "difficulty": 0,
+   "algorithms": [
+    "Dijkstra",
+    "O(N)",
+    "Dijkstra",
+    "Dijkstra)"
+   ],
+   "templateIds": [],
+   "source": "杭电多校8知识点汇总.md",
+   "matchedTemplates": [
+    "最短路模板，Dijkstra堆优化O((V+E)logV)+SPFA判负环+Floyd全源"
+   ]
+  },
+  {
+   "id": "1007",
+   "contest": "杭电多校8知识点汇总",
+   "title": "k³/64",
+   "difficulty": 0,
+   "algorithms": [
+    "bitset",
+    "bitset",
+    "O(k",
+    "BFS"
+   ],
+   "templateIds": [],
+   "source": "杭电多校8知识点汇总.md",
+   "matchedTemplates": [
+    "26summer-C题_大鱼吃小鱼_网格贪心BFS",
+    "拓扑排序模板，Kahn+BFS+DFS判环，复杂度O(N+E)"
+   ]
+  },
+  {
+   "id": "1008",
+   "contest": "杭电多校8知识点汇总",
+   "title": "S_i",
+   "difficulty": 0,
+   "algorithms": [
+    "MEX",
+    "score",
+    "F(S",
+    "F(S)",
+    "dp(u",
+    "max(dp(u",
+    "dp(u"
+   ],
+   "templateIds": [],
+   "source": "杭电多校8知识点汇总.md",
+   "matchedTemplates": [
+    "博弈SG函数模板，Nim+SG+mex必胜态"
+   ]
+  },
+  {
+   "id": "1009",
+   "contest": "杭电多校8知识点汇总",
+   "title": "",
+   "difficulty": 0,
+   "algorithms": [],
+   "templateIds": [],
+   "source": "杭电多校8知识点汇总.md",
+   "matchedTemplates": []
+  },
+  {
+   "id": "1010",
+   "contest": "杭电多校8知识点汇总",
+   "title": "前缀和/数学",
+   "difficulty": 0,
+   "algorithms": [
+    "mod",
+    "O(N)"
+   ],
+   "templateIds": [],
+   "source": "杭电多校8知识点汇总.md",
+   "matchedTemplates": []
+  },
+  {
+   "id": "1011",
+   "contest": "杭电多校8知识点汇总",
+   "title": "可持久化扩展",
+   "difficulty": 0,
+   "algorithms": [
+    "FHQ-Treap"
+   ],
+   "templateIds": [],
+   "source": "杭电多校8知识点汇总.md",
+   "matchedTemplates": []
+  },
+  {
+   "id": "1012",
+   "contest": "杭电多校8知识点汇总",
+   "title": "哈希表/数学",
+   "difficulty": 0,
+   "algorithms": [],
+   "templateIds": [],
+   "source": "杭电多校8知识点汇总.md",
+   "matchedTemplates": []
+  },
+  {
    "id": "A",
    "contest": "牛客多校8知识点汇总",
    "title": "64位",
@@ -5740,7 +5905,7 @@
    {
     "id": "t:线段树模板，区间加求和O(logN)+区间赋值最值，带懒标记",
     "type": "template",
-    "label": "线段树模板 (Segment Tree)",
+    "label": "递归建树：把原数组 a 填入线段树。",
     "category": "数据结构",
     "status": "completed",
     "size": 8,
@@ -8017,6 +8182,114 @@
     "color": "#94a3b8"
    },
    {
+    "id": "p:1001",
+    "type": "problem",
+    "label": "1001",
+    "contest": "杭电多校8知识点汇总",
+    "difficulty": 0,
+    "size": 6,
+    "color": "#94a3b8"
+   },
+   {
+    "id": "p:1002",
+    "type": "problem",
+    "label": "1002",
+    "contest": "杭电多校8知识点汇总",
+    "difficulty": 0,
+    "size": 6,
+    "color": "#94a3b8"
+   },
+   {
+    "id": "p:1003",
+    "type": "problem",
+    "label": "1003",
+    "contest": "杭电多校8知识点汇总",
+    "difficulty": 0,
+    "size": 6,
+    "color": "#94a3b8"
+   },
+   {
+    "id": "p:1004",
+    "type": "problem",
+    "label": "1004",
+    "contest": "杭电多校8知识点汇总",
+    "difficulty": 0,
+    "size": 6,
+    "color": "#94a3b8"
+   },
+   {
+    "id": "p:1005",
+    "type": "problem",
+    "label": "1005",
+    "contest": "杭电多校8知识点汇总",
+    "difficulty": 0,
+    "size": 6,
+    "color": "#94a3b8"
+   },
+   {
+    "id": "p:1006",
+    "type": "problem",
+    "label": "1006",
+    "contest": "杭电多校8知识点汇总",
+    "difficulty": 0,
+    "size": 6,
+    "color": "#94a3b8"
+   },
+   {
+    "id": "p:1007",
+    "type": "problem",
+    "label": "1007",
+    "contest": "杭电多校8知识点汇总",
+    "difficulty": 0,
+    "size": 6,
+    "color": "#94a3b8"
+   },
+   {
+    "id": "p:1008",
+    "type": "problem",
+    "label": "1008",
+    "contest": "杭电多校8知识点汇总",
+    "difficulty": 0,
+    "size": 6,
+    "color": "#94a3b8"
+   },
+   {
+    "id": "p:1009",
+    "type": "problem",
+    "label": "1009",
+    "contest": "杭电多校8知识点汇总",
+    "difficulty": 0,
+    "size": 6,
+    "color": "#94a3b8"
+   },
+   {
+    "id": "p:1010",
+    "type": "problem",
+    "label": "1010",
+    "contest": "杭电多校8知识点汇总",
+    "difficulty": 0,
+    "size": 6,
+    "color": "#94a3b8"
+   },
+   {
+    "id": "p:1011",
+    "type": "problem",
+    "label": "1011",
+    "contest": "杭电多校8知识点汇总",
+    "difficulty": 0,
+    "size": 6,
+    "color": "#94a3b8"
+   },
+   {
+    "id": "p:1012",
+    "type": "problem",
+    "label": "1012",
+    "contest": "杭电多校8知识点汇总",
+    "difficulty": 0,
+    "size": 6,
+    "color": "#94a3b8"
+   },
+   {
     "id": "p:A",
     "type": "problem",
     "label": "A",
@@ -9645,35 +9918,35 @@
     "target": "t:笛卡尔树模板，中序还原+区间最值子树",
     "type": "related",
     "weight": 1,
-    "reason": "共用标签: LCA,倍增"
+    "reason": "共用标签: 倍增,LCA"
    },
    {
     "source": "t:Kruskal重构树模板，边权过程树+倍增LCA",
     "target": "t:LCA最近公共祖先，倍增+Tarjan离线+欧拉序ST表",
     "type": "related",
     "weight": 1,
-    "reason": "共用标签: LCA,倍增"
+    "reason": "共用标签: 倍增,LCA"
    },
    {
     "source": "t:笛卡尔树模板，中序还原+区间最值子树",
     "target": "t:LCA最近公共祖先，倍增+Tarjan离线+欧拉序ST表",
     "type": "related",
     "weight": 1,
-    "reason": "共用标签: LCA,倍增"
+    "reason": "共用标签: 倍增,LCA"
    },
    {
     "source": "t:NTT模板，快速数论变换+卷积",
     "target": "t:多项式全家桶模板，NTT+求逆+ln+exp",
     "type": "related",
     "weight": 1,
-    "reason": "共用标签: 多项式,NTT"
+    "reason": "共用标签: NTT,多项式"
    },
    {
     "source": "t:快速幂和矩阵快速幂模板，二分幂O(logN)+斐波那契数列加速",
     "target": "t:数位DP模板，记忆化搜索limit与lead状态",
     "type": "related",
     "weight": 1,
-    "reason": "共用标签: 矩阵快速幂,快速幂"
+    "reason": "共用标签: 快速幂,矩阵快速幂"
    },
    {
     "source": "t:数论合集，GCD扩展欧几里得+逆元3种求法+CRT中国剩余定理+高斯消元",
@@ -9687,14 +9960,14 @@
     "target": "t:期望DP模板，概率递推+树上随机游走",
     "type": "related",
     "weight": 1,
-    "reason": "共用标签: 期望DP,动态规划"
+    "reason": "共用标签: 动态规划,期望DP"
    },
    {
     "source": "t:博弈SG函数模板，Nim+SG+mex必胜态",
     "target": "t:巴什博弈模板，Bash游戏及拓展",
     "type": "related",
     "weight": 1,
-    "reason": "共用标签: 博弈,博弈SG"
+    "reason": "共用标签: 博弈SG,博弈"
    },
    {
     "source": "c:SCC",

@@ -89,7 +89,8 @@ def parse_problem_table(text, source):
         # 表头行跳过
         if any(k in first for k in ['题', '#', '题号', '编号']):
             continue
-        if not first or not re.search(r'[A-Z]', first):
+        # 题号需含字母(如 A/26B/H3-1002) 或为纯数字(如 1001..1012)
+        if not first or not (re.search(r'[A-Z]', first) or re.fullmatch(r'\d{3,}', first)):
             continue
         pid = first.upper()
         # 规范化: A 或 26B
@@ -134,6 +135,7 @@ def parse_all(base_dir):
         '杭电多校5知识点汇总.md',
         '杭电多校6_牛客7知识点汇总.md',
         '杭电多校7知识点汇总.md',
+        '杭电多校8知识点汇总.md',
         '牛客多校8知识点汇总.md',
         'CF-Round1115_1116知识点汇总.md',
     ]
